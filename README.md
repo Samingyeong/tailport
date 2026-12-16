@@ -18,7 +18,7 @@
 | 11 도장 | `#/stamps` | 첫 여권 · 첫 꾸미기 · 첫 자랑 · 테스터 · 설문 |
 | 20·22 여권 꾸미기 | `#/deco` | 케이스·참·스티커·크리스마스 히든. 테스터면 전부 무료 |
 | 21 테스터 혜택 | `#/unlock` | 초대 코드 입력 (12.25까지) |
-| 자랑하기 | `#/share` | 1080×1920 스토리 이미지 만들기 → 공유 시트 / 저장 |
+| 자랑하기 | `#/share` | 여권이 열리는 6초 스토리 영상(MP4, 720×1280)을 폰에서 바로 만들기 → 공유 시트(Instagram → 스토리) / 영상 저장 |
 | 설문 | `#/survey` | 5문항 → 답변 보내기 |
 
 ## 초대 링크
@@ -51,7 +51,10 @@ python -m http.server 8000
 - `index.html`, `css/app.css` — 앱 껍데기와 스타일 (Toss 톤, Jua 글꼴, 브랜드 초록 #147550)
 - `js/app.js` — 화면과 동작
 - `js/passport.js` — 여권 표지, 열리는 애니메이션, 꾸민 케이스
-- `js/story.js` — 인스타 스토리 이미지
+- `js/story.js` — 스토리 장면을 프레임별로 그리기(표지 꾸미기·스티커 포함)
+- `js/video.js` — 프레임을 MP4로 만들기: WebCodecs + [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)(MIT) → 안 되면 MediaRecorder → 그래도 안 되면 PNG
+  - 인스타 스토리는 GIF를 움직이게 보여 주지 않아서 MP4로 만들어요.
+  - 웹앱은 인스타에 파일을 직접 넘길 수 없어서, 공유 시트에서 Instagram을 고르는 방식이에요. 파일 공유가 안 되는 곳에서는 영상을 저장하고 인스타 스토리 카메라를 열어요.
 - `js/cutout.js` — 얼굴 스티커 자동 생성 (MediaPipe DeepLab v3로 반려동물 위치를 찾고 Magic Touch로 누끼, 휴대폰 안에서만 처리, 실패하면 동그란 사진 스티커)
 - `js/art.js` — 꾸미기 아이템 그림 (디자인 캔버스에서 내보낸 것)
 - `js/store.js`, `js/config.js` — 저장과 설정

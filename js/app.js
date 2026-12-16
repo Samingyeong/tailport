@@ -8,7 +8,7 @@ import { ITEMS } from './art.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
 import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js';
 import { makeSticker, warmUp } from './cutout.js';
-import { drawStory, canvasBlob } from './story.js';
+import { makeStoryVideo } from './video.js';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
@@ -23,7 +23,7 @@ const isFree = (it) => it.owned || !it.price || (it.xmas && isTester()) || (isTe
 const priceOf = (it) => (isFree(it) ? 0 : it.price);
 
 // ---------- local UI state per screen ----------
-const ui = { decoTab: 'c', draft: null, codeInput: '', codeErr: '', codeOk: false, surveyStep: 1, answers: {}, storyUrl: null, storyBlob: null };
+const ui = { decoTab: 'c', draft: null, codeInput: '', codeErr: '', codeOk: false, surveyStep: 1, answers: {}, story: null, storyKey: '', storyProgress: 0 };
 
 // ---------- screens ----------
 const S = {};
@@ -364,16 +364,30 @@ S.unlock = () => {
 };
 
 // ---------- share ----------
-S.share = () => `<div class="scr">
+const inApp = () => /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
+const isMobile = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+
+S.share = () => {
+  const v = ui.story, busy = !v || v.busy;
+  const pct = Math.round((ui.storyProgress || 0) * 100);
+  let preview;
+  if (busy) preview = `<div style="position:relative;height:100%">${openingStage('#E3F1E9')}<div style="position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.92);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--green)"><div style="display:flex;justify-content:space-between"><span>스토리 영상 만드는 중</span><span data-pct>${pct}%</span></div><div style="height:4px;border-radius:9px;background:var(--green-weak);margin-top:6px;overflow:hidden"><span data-bar style="display:block;height:100%;width:${pct}%;background:var(--green);transition:width .2s"></span></div></div></div>`;
+  else if (v.kind === 'video') preview = `<video src="${v.url}" autoplay muted loop playsinline aria-label="${esc(petName())} 여권이 열리는 스토리 영상" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
+  else preview = `<img src="${v.url}" alt="${esc(petName())} 여권 스토리 이미지" style="width:100%;height:100%;display:block">`;
+  const ready = !busy;
+  return `<div class="scr">
   ${topbar({ back: '#/home', title: '자랑하기' })}
-  <div style="display:grid;gap:6px"><h1>인스타 스토리에<br>${esc(petName())} 여권을 자랑해요</h1><p class="sub">이미지를 올리고 ${esc(CONFIG.hashtag)} 태그를 달아 주세요.</p></div>
-  <div style="display:grid;place-items:center"><div style="width:min(62vw,250px);aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#E3F1E9;box-shadow:0 2px 4px rgba(0,0,0,.08),0 16px 32px rgba(0,0,0,.14)">${ui.storyUrl ? `<img src="${ui.storyUrl}" alt="${esc(petName())} 여권 스토리 이미지" style="width:100%;height:100%;display:block">` : '<span style="display:grid;place-items:center;height:100%;font-size:14px;color:var(--ink3)">이미지를 만들고 있어요…</span>'}</div></div>
+  <div style="display:grid;gap:6px"><h1>인스타 스토리에<br>${esc(petName())} 여권을 자랑해요</h1><p class="sub">여권이 열리는 6초짜리 영상이에요. ${esc(CONFIG.hashtag)} 태그도 달아 주세요.</p></div>
+  ${inApp() ? `<div class="install" style="background:#FFF4D6">${icon(P.share, 20, '#8A5A0B')}<div style="flex:1"><b>앱 안 브라우저에서는 영상 공유가 안 될 수 있어요</b><br>오른쪽 위 ⋯ 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요.</div></div>` : ''}
+  <div style="display:grid;place-items:center"><div class="story-box">${preview}</div></div>
   <button class="chip" data-act="copy-tag" style="justify-self:center;height:40px;background:#fff">${icon(P.copy, 16)}${esc(CONFIG.hashtag)} 복사</button>
   <div class="sticky-bottom">
-    <button class="btn primary" data-act="share-story" ${ui.storyBlob ? '' : 'aria-disabled="true"'}>${icon(P.insta, 20)}스토리에 올리기</button>
-    <button class="btn text" data-act="save-story" ${ui.storyBlob ? '' : 'aria-disabled="true"'}>${icon(P.download, 18)}사진으로 저장</button>
+    <button class="btn primary" data-act="share-story" ${ready ? '' : 'aria-disabled="true"'}>${icon(P.insta, 20)}인스타 스토리에 올리기</button>
+    <button class="btn text" data-act="save-story" ${ready ? '' : 'aria-disabled="true"'}>${icon(P.download, 18)}${v && v.kind === 'image' ? '사진으로 저장' : '영상 저장'}</button>
+    <p class="hint" style="text-align:center;margin:0">공유 창에서 Instagram → 스토리를 고르면 바로 올라가요</p>
   </div>
 </div>`;
+};
 
 // ---------- survey ----------
 const Q = [
@@ -452,13 +466,30 @@ function render(keepScroll = false) {
 const rerender = () => render(true);
 
 // ---------- story ----------
+// Makes the story video once per look of the passport (photo, info, decorations).
+function storyKey() {
+  return JSON.stringify([state.pet, state.profile, state.deco, state.guardian, state.passportNo, (state.photo || '').length, state.sticker && state.sticker.for]);
+}
 async function prepareStory() {
-  ui.storyUrl = null; ui.storyBlob = null;
+  const key = storyKey();
+  if (ui.story && ui.storyKey === key) return;
+  if (ui.story && ui.story.url) URL.revokeObjectURL(ui.story.url);
+  ui.story = { busy: true }; ui.storyKey = key; ui.storyProgress = 0;
+  const t0 = performance.now();
   try {
-    const c = await drawStory();
-    ui.storyBlob = await canvasBlob(c);
-    ui.storyUrl = URL.createObjectURL(ui.storyBlob);
-  } catch (e) { console.error(e); toast('이미지를 만들지 못했어요. 다시 열어 주세요'); }
+    const r = await makeStoryVideo((p) => {
+      ui.storyProgress = p;
+      const pct = app.querySelector('[data-pct]'), bar = app.querySelector('[data-bar]');
+      if (pct) pct.textContent = `${Math.round(p * 100)}%`;
+      if (bar) bar.style.width = `${Math.round(p * 100)}%`;
+    });
+    if (ui.storyKey !== key) return;
+    ui.story = { ...r, url: URL.createObjectURL(r.blob), busy: false };
+    track('story_made', { kind: r.kind, ext: r.ext, ms: Math.round(performance.now() - t0), kb: Math.round(r.blob.size / 1024) });
+  } catch (e) {
+    console.error(e); ui.story = null; ui.storyKey = '';
+    toast('영상을 만들지 못했어요. 다시 열어 주세요');
+  }
   if (parse().name === 'share') rerender();
 }
 
@@ -495,7 +526,7 @@ function surveyPayload() {
     answers: state.survey ? state.survey.answers : ui.answers,
     funnel: {
       started: first('start'), issued: state.issuedAt ? new Date(state.issuedAt).toISOString() : null,
-      photo: !!state.photo, decoSaved: count('deco_save'), shared: count('share'), saved: count('save_image'),
+      photo: !!state.photo, decoSaved: count('deco_save'), shared: count('share'), saved: count('save_story'),
       paidIntent: count('paid_intent'), goodsAlert: count('goods_alert'), xmasLockedTap: count('xmas_locked'),
       equipped: { case: state.deco.case, charm: state.deco.charm, stickers: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]) },
     },
@@ -680,21 +711,39 @@ const A = {
   // share
   'copy-tag': async () => { try { await navigator.clipboard.writeText(CONFIG.hashtag); toast('태그를 복사했어요'); } catch { toast(CONFIG.hashtag); } },
   'share-story': async () => {
-    if (!ui.storyBlob) return;
-    const file = new File([ui.storyBlob], `tailport-${state.passportNo}.png`, { type: 'image/png' });
-    try { await navigator.clipboard.writeText(CONFIG.hashtag); } catch { /* optional */ }
+    const v = ui.story;
+    if (!v || v.busy) { toast('영상을 만들고 있어요. 잠시만요'); return; }
+    const type = v.kind === 'video' ? `video/${v.ext}` : 'image/png';
+    const file = new File([v.blob], `tailport-${state.passportNo}.${v.ext}`, { type });
+    // Copy the hashtag without awaiting first: iOS only opens the share sheet straight from the tap.
+    const copyTag = () => { try { navigator.clipboard.writeText(CONFIG.hashtag).catch(() => {}); } catch { /* optional */ } };
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: `${petName()}의 여권` });
-        track('share'); if (stamp('share')) toast('첫 자랑 도장을 찍었어요'); save();
-      } catch (e) { if (e.name !== 'AbortError') toast('공유하지 못했어요. 사진으로 저장해 주세요'); }
-    } else {
-      downloadBlob(ui.storyBlob, file.name);
-      track('share', { via: 'download' }); stamp('share'); save();
-      toast('사진을 저장했어요. 인스타 스토리에서 골라 주세요');
+        const sharing = navigator.share({ files: [file] });
+        copyTag();
+        await sharing;
+        track('share', { kind: v.kind });
+        toast(stamp('share') ? '첫 자랑 도장을 찍었어요 · 태그도 복사해 뒀어요' : '태그도 복사해 뒀어요');
+        save();
+        return;
+      } catch (e) { if (e.name === 'AbortError') return; console.warn('share failed', e); }
     }
+    // No file sharing here (desktop, some in-app browsers): save it, then open Instagram's story camera.
+    copyTag();
+    downloadBlob(v.blob, file.name);
+    track('share', { kind: v.kind, via: 'download' }); stamp('share'); save();
+    if (isMobile()) {
+      toast('저장했어요. 인스타 스토리에서 방금 영상을 골라 주세요');
+      setTimeout(() => { location.href = 'instagram://story-camera'; }, 900);
+    } else toast('저장했어요. 휴대폰으로 옮겨 인스타 스토리에 올려 주세요');
   },
-  'save-story': () => { if (!ui.storyBlob) return; downloadBlob(ui.storyBlob, `tailport-${state.passportNo}.png`); track('save_image'); toast('사진을 저장했어요'); },
+  'save-story': () => {
+    const v = ui.story;
+    if (!v || v.busy) return;
+    downloadBlob(v.blob, `tailport-${state.passportNo}.${v.ext}`);
+    track('save_story', { kind: v.kind });
+    toast(v.kind === 'video' ? '영상을 저장했어요' : '사진을 저장했어요');
+  },
 
   // survey
   ans: (el) => { const q = Q.find((x) => x.id === el.dataset.id); ui.answers[q.id] = q.type === 'scale' ? +el.dataset.v : el.dataset.v; rerender(); },
