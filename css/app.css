@@ -185,3 +185,6 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .install b { color: var(--ink); }
 .install .x { margin: -10px -10px 0 auto; }
 @media (min-width: 481px) { #app { box-shadow: 0 0 0 1px var(--line); } }
+
+.spin { width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(20,117,80,.2); border-top-color: var(--green); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

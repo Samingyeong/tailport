@@ -1,8 +1,8 @@
 // Tailport service worker: app shell is cached on install, fonts are cached as they load.
-const VERSION = 'tailport-v1';
+const VERSION = 'tailport-v2';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/art.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/ui.js',
+  'js/app.js', 'js/art.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/ui.js', 'js/cutout.js',
   'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png', 'sample-pet.jpg',
 ];
 
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const isFont = url.host === 'fonts.googleapis.com' || url.host === 'fonts.gstatic.com';
+  const isFont = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net', 'storage.googleapis.com'].includes(url.host);
   if (url.origin !== location.origin && !isFont) return;
   if (req.mode === 'navigate') {
     // Network first for the page so a new version shows up, cache when offline.

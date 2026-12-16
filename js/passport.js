@@ -9,7 +9,27 @@ const NO_PHOTO = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://
 
 export const photoSrc = () => state.photo || NO_PHOTO;
 const item = (id) => ITEMS.find((x) => x.id === id);
-const withPhoto = (h) => h.replaceAll('__PHOTO__', photoSrc());
+export const stickerSrc = () => (state.sticker && state.sticker.src) || photoSrc();
+
+// The pet's own name goes into the lettering and the face sticker ("보리" was the canvas sample).
+const LETTER = '보리 여행 중';
+const letterText = () => `${petName()} 여행 중`;
+function personalize(it, html, thumb) {
+  if (it.id === 'bori') {
+    return `<img src="${stickerSrc()}" alt="" style="width:${thumb ? 50 : 64}px;max-height:${thumb ? 66 : 80}px;height:auto;object-fit:contain;display:block">`;
+  }
+  if (it.id === 'letter') {
+    const t = letterText(), k = Math.min(1, LETTER.length / t.length);
+    return html.replace(LETTER, esc(t)).replace(/font-size: (\d+(?:\.\d+)?)px/, (m, n) => `font-size: ${Math.round(n * k * 10) / 10}px`);
+  }
+  return html.replaceAll('__PHOTO__', photoSrc());
+}
+export const itemArt = (it) => personalize(it, it.art, false);
+export const itemThumb = (it) => personalize(it, it.thumb, true);
+export const itemName = (it) => (it.id === 'bori' ? `${petName()} 얼굴` : it.id === 'letter' ? `${petName()} 여행 중 레터링` : it.name);
+export const itemShort = (it) => (it.id === 'bori' ? `${petName()} 얼굴` : it.short);
+// The face sticker already has its white border baked in, so it only gets a soft shadow.
+const dieOf = (it) => (it.id === 'bori' ? 'filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.22));' : it.die);
 
 // Base cover art, designed at 226 x 330 and scaled to w.
 export function coverInner(w) {
@@ -35,7 +55,7 @@ export function decoratedCase(d = state.deco) {
   for (const it of ITEMS) {
     if (it.kind !== 'sticker' || !d.stickers[it.id]) continue;
     const [x, y, r] = it.pos;
-    h += `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg);${it.die}">${withPhoto(it.art)}</div>`;
+    h += `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
   }
   return h;
 }

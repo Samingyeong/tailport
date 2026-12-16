@@ -6,7 +6,8 @@ import {
 } from './store.js';
 import { ITEMS } from './art.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz } from './passport.js';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js';
+import { makeSticker, warmUp } from './cutout.js';
 import { drawStory, canvasBlob } from './story.js';
 
 const app = document.getElementById('app');
@@ -85,6 +86,7 @@ S.photo = (q) => {
   ${edit ? topbar({ back: '#/data', title: '여권 사진 바꾸기' }) : `<header class="topbar"><a class="icon-btn" href="#/pet" aria-label="뒤로">${icon(P.back)}</a>${progress(2)}${stepLabel(2)}</header>`}
   <h1>${name} 얼굴이 잘 보이는<br>사진을 골라 주세요</h1>
   <div class="photo-frame">${has ? `<img src="${state.photo}" alt="${name} 여권 사진">` : `<span class="guide"></span><span style="color:#B0B8C1;display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600">${icon(P.camera, 36, '#B0B8C1')}사진을 넣어 주세요</span>`}</div>
+  ${has ? stickerRow() : ''}
   <ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;color:var(--ink2);font-weight:500">
     <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}정면에 가까울수록 여권 사진다워요</li>
     <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}간식을 카메라 위에 들면 렌즈를 봐요</li>
@@ -99,6 +101,32 @@ S.photo = (q) => {
   </div>
 </div>`;
 };
+
+function stickerRow() {
+  const busy = stickerJob.busy, st = state.sticker;
+  return `<div class="card" style="display:flex;align-items:center;gap:14px;padding:12px 16px" aria-live="polite">
+    <span style="width:64px;height:64px;flex:none;display:grid;place-items:center;border-radius:14px;background:var(--green-pane)">${busy || !st ? '<span class="spin" aria-hidden="true"></span>' : `<img src="${st.src}" alt="${esc(petName())} 스티커" style="max-width:58px;max-height:58px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25));transform:rotate(-6deg)">`}</span>
+    <span style="flex:1;font-size:14px;line-height:20px;font-weight:600">${busy || !st ? '배경을 지우고 스티커로 만드는 중이에요…' : st.cut ? '배경을 지우고 스티커로 만들었어요' : '동그란 사진 스티커로 만들었어요'}<span class="hint" style="display:block;font-weight:500">${busy || !st ? '사진은 이 휴대폰 안에서만 처리돼요' : '꾸미기 → 스티커에서 붙일 수 있어요'}</span></span>
+  </div>`;
+}
+
+// Builds the die-cut face sticker from the current photo (once per photo).
+const stickerJob = { busy: false, for: null };
+async function ensureSticker() {
+  if (!state.photo || stickerJob.busy) return;
+  if (state.sticker && state.sticker.for === state.photo.length + ':' + state.photo.slice(-32)) return;
+  const key = state.photo.length + ':' + state.photo.slice(-32);
+  stickerJob.busy = true;
+  if (['photo', 'deco'].includes(parse().name)) rerender();
+  try {
+    const r = await makeSticker(state.photo);
+    state.sticker = { ...r, for: key };
+    track('sticker', { cut: r.cut });
+    save();
+  } catch (e) { console.warn(e); }
+  stickerJob.busy = false;
+  if (['photo', 'deco', 'unlock'].includes(parse().name)) rerender();
+}
 
 const previewCard = () => {
   const pr = state.profile, c = coatList()[pr.coat] || COATS[0];
@@ -273,7 +301,7 @@ function decoTile(it, d) {
   else if (isTester()) badge = `<span class="was">${won(it.price)}</span><span class="badge tfree">무료</span>`;
   else if (state.deco.bought[it.id]) badge = '<span class="badge own">보유</span>';
   else badge = `<span class="badge price">${won(it.price)}</span>`;
-  return `<button class="shop-tile" data-act="deco-pick" data-v="${it.id}" aria-pressed="${on}"><span class="th">${it.thumb.replaceAll('__PHOTO__', photoSrc())}</span><span class="nm">${esc(it.name)}</span><span style="display:inline-flex;align-items:center;gap:4px">${badge}</span></button>`;
+  return `<button class="shop-tile" data-act="deco-pick" data-v="${it.id}" aria-pressed="${on}"><span class="th">${itemThumb(it)}</span><span class="nm">${esc(itemName(it))}</span><span style="display:inline-flex;align-items:center;gap:4px">${badge}</span></button>`;
 }
 
 S.deco = () => {
@@ -312,7 +340,7 @@ S.unlock = () => {
       <div style="display:grid;gap:8px;justify-items:start"><span class="tag green">${esc(state.tester.code)}</span><h1>이미 테스터 혜택을<br>받고 계세요</h1><p class="sub">프리미엄 ${PREMIUM.length}개와 크리스마스 히든 ${XMAS.length}개가 모두 무료예요.</p></div>
       <div class="bottom"><a class="btn primary" href="#/deco">꾸미러 가기</a></div></div>`;
   }
-  const thumbs = PREMIUM.map((it) => `<div style="display:grid;gap:4px;justify-items:center;font-size:11px;font-weight:600;color:var(--ink3)"><span style="width:100%;aspect-ratio:1;border-radius:10px;background:#F2F4F6;display:grid;place-items:center;overflow:hidden"><span style="transform:scale(.62)">${it.thumb.replaceAll('__PHOTO__', photoSrc())}</span></span><span style="white-space:nowrap">${esc(it.short)}</span></div>`).join('');
+  const thumbs = PREMIUM.map((it) => `<div style="display:grid;gap:4px;justify-items:center;font-size:11px;font-weight:600;color:var(--ink3)"><span style="width:100%;aspect-ratio:1;border-radius:10px;background:#F2F4F6;display:grid;place-items:center;overflow:hidden"><span style="transform:scale(.62)">${itemThumb(it)}</span></span><span style="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(itemShort(it))}</span></div>`).join('');
   const li = (t, s) => `<li style="display:flex;gap:10px;align-items:flex-start"><span style="width:22px;height:22px;border-radius:50%;background:var(--green-weak);color:var(--green);display:grid;place-items:center;flex:none;margin-top:1px">${icon(P.check, 14, 'currentColor', '2.6')}</span><span style="font-size:15px;line-height:22px;font-weight:600">${t}<span class="hint" style="display:block;font-weight:500">${s}</span></span></li>`;
   const closed = !beforeDeadline();
   return `<div class="scr">
@@ -418,6 +446,8 @@ function render(keepScroll = false) {
   fitStages(app);
   document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
   if (fresh) track('view', { s: r.name });
+  if (fresh && r.name === 'photo') warmUp();
+  if (fresh && state.photo && !stickerJob.busy && ['photo', 'deco', 'home', 'unlock'].includes(r.name)) ensureSticker();
 }
 const rerender = () => render(true);
 
@@ -733,7 +763,9 @@ app.addEventListener('change', async (e) => {
   if (el.dataset.photo === undefined || !el.files || !el.files[0]) return;
   try {
     state.photo = await readPhoto(el.files[0]);
+    state.sticker = null;
     track('photo'); save(); rerender();
+    ensureSticker();
   } catch { toast('사진을 열지 못했어요. 다른 사진으로 해 주세요'); }
 });
 
