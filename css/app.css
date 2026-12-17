@@ -188,5 +188,5 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 
 .spin { width: 24px; height: 24px; border-radius: 50%; border: 3px solid rgba(20,117,80,.2); border-top-color: var(--green); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.story-box { width: min(62vw, 250px); aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #E3F1E9; box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 16px 32px rgba(0,0,0,.14); }
+.story-box { width: min(62vw, 250px); aspect-ratio: 9 / 16; border-radius: 18px; overflow: hidden; background: #0F5038; box-shadow: 0 2px 4px rgba(0,0,0,.08), 0 16px 32px rgba(0,0,0,.14); }
 .story-box .stage-wrap { position: absolute; inset: 0; display: grid; place-items: center; }

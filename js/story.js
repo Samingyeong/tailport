@@ -282,19 +282,71 @@ async function coverPortrait() {
 }
 
 // ---------- background ----------
+// Deep brand green with a soft spotlight where the passport opens, faint travel postmarks and a
+// dashed flight route behind it, gold-foil wordmark on top and a cream hashtag pill below.
+const CREAM = '#FFF8E7';
+const POSTMARKS = [[120, 520, 92, -14, 'SEOUL'], [968, 640, 80, 12, 'JEJU'], [96, 1290, 76, 10, 'BUSAN'], [990, 1420, 96, -8, 'TAILPORT'], [210, 1640, 64, 16, 'GANGNEUNG'], [880, 1020, 58, -20, 'PARIS']];
+const SPARKS = [[150, 380, 1], [930, 410, 0.8], [70, 860, 0.7], [1010, 900, 0.9], [60, 1560, 0.8], [1020, 1660, 1], [330, 1690, 0.6], [760, 1700, 0.7], [250, 120, 0.6], [840, 130, 0.8]];
+
+function spark(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
+}
+
 function background() {
   const c = canvas(1080, 1920), ctx = c.getContext('2d');
-  ctx.fillStyle = '#E3F1E9'; ctx.fillRect(0, 0, 1080, 1920);
-  ctx.fillStyle = 'rgba(20,117,80,0.10)';
-  for (let y = 18; y < 1920; y += 44) for (let x = (y / 44) % 2 ? 40 : 18; x < 1080; x += 44) { ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill(); }
+  const g = ctx.createLinearGradient(0, 0, 0, 1920);
+  g.addColorStop(0, '#0A3626'); g.addColorStop(0.55, '#0F5038'); g.addColorStop(1, '#0B3D2B');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
+  const glow = ctx.createRadialGradient(540, 1050, 40, 540, 1050, 820);
+  glow.addColorStop(0, 'rgba(255,240,200,0.30)'); glow.addColorStop(0.5, 'rgba(205,187,134,0.10)'); glow.addColorStop(1, 'rgba(205,187,134,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, 1920);
+  // dashed flight route
+  ctx.save(); ctx.strokeStyle = 'rgba(255,248,231,0.18)'; ctx.lineWidth = 4; ctx.setLineDash([18, 16]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-40, 1500); ctx.bezierCurveTo(260, 1880, 860, 1180, 1120, 1380); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-40, 700); ctx.bezierCurveTo(300, 380, 760, 820, 1120, 470); ctx.stroke();
+  ctx.restore();
+  // faint postmarks
+  ctx.save(); ctx.strokeStyle = 'rgba(255,248,231,0.10)'; ctx.fillStyle = 'rgba(255,248,231,0.10)';
+  for (const [x, y, r, rot, label] of POSTMARKS) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot * Math.PI / 180);
+    ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r - 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = `700 ${Math.round(r * 0.26)}px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText(label, 0, -r * 0.18);
+    paw(ctx, 0, r * 0.32, r / 48, 'rgba(255,248,231,0.10)');
+    ctx.restore();
+  }
+  ctx.restore();
+  // header
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#147550'; ctx.font = `60px ${JUA}`; ctx.fillText('Tailport', 540, 210);
-  ctx.fillStyle = '#191F28';
+  ctx.fillStyle = FOIL; ctx.font = `52px ${JUA}`; spaced(ctx, 'TAILPORT', 540, 200, 14);
+  ctx.fillRect(540 - 150, 228, 90, 3); ctx.fillRect(540 + 60, 228, 90, 3);
+  paw(ctx, 540, 230, 0.9, FOIL);
+  ctx.textAlign = 'center'; ctx.fillStyle = CREAM;
   const title = `${petName()}의 첫 여권이 나왔어요!`;
-  ctx.font = `${title.length > 14 ? 64 : 76}px ${JUA}`; ctx.fillText(title, 540, 320);
-  ctx.fillStyle = '#147550'; ctx.font = `58px ${JUA}`; ctx.fillText(CONFIG.hashtag, 540, 1760);
-  ctx.fillStyle = '#4E5968'; ctx.font = `600 32px ${SANS}`; ctx.fillText('테일포트에서 우리 아이 여권 만들기', 540, 1824);
+  ctx.font = `${title.length > 14 ? 66 : 78}px ${JUA}`;
+  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillText(title, 540, 330); ctx.shadowColor = 'transparent';
+  // hashtag pill
+  ctx.font = `56px ${JUA}`;
+  const tw = ctx.measureText(CONFIG.hashtag).width + 96;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+  rr(ctx, 540 - tw / 2, 1700, tw, 100, 50); ctx.fillStyle = CREAM; ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#147550'; ctx.textAlign = 'center'; ctx.fillText(CONFIG.hashtag, 540, 1770);
+  ctx.fillStyle = 'rgba(255,248,231,0.72)'; ctx.font = `600 30px ${SANS}`; ctx.fillText('테일포트에서 우리 아이 여권 만들기', 540, 1862);
   return c;
+}
+
+// Gold sparkles that twinkle, brighter once the passport is open.
+function twinkle(ctx, t, open) {
+  ctx.save();
+  SPARKS.forEach(([x, y, s], i) => {
+    const a = (0.25 + 0.75 * Math.abs(Math.sin(t * 1.8 + i * 1.3))) * (0.45 + 0.55 * open);
+    ctx.globalAlpha = a; ctx.fillStyle = i % 3 ? FOIL : CREAM;
+    spark(ctx, x, y, 16 * s * (0.8 + 0.4 * open));
+  });
+  ctx.restore();
 }
 
 // ---------- timing (same keyframes and easing as the CSS animation) ----------
@@ -326,6 +378,7 @@ export async function buildScene() {
 export function drawFrame(ctx, scene, t) {
   ctx.drawImage(scene.bg, 0, 0);
   const p = Math.min(1, Math.max(0, (t - 0.4) / 3));
+  twinkle(ctx, t, p);
   const [rot, ty] = track(p, [[0, [-90, -0.5]], [0.14, [-90, -0.5]], [0.4, [0, -0.5]], [0.46, [0, -0.5]], [1, [0, 0]]], EASE);
   const [flip] = track(p, [[0, [0]], [0.44, [0]], [1, [180]]], EASE);
   const pp = Math.min(1, Math.max(0, (t - 0.4) / 3.6));

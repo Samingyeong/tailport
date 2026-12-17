@@ -1,5 +1,5 @@
 // Tailport service worker: app shell is cached on install, fonts are cached as they load.
-const VERSION = 'tailport-v3';
+const VERSION = 'tailport-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/art.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/ui.js', 'js/cutout.js', 'js/video.js',
