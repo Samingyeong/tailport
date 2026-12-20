@@ -1,8 +1,8 @@
 // Tailport service worker: app shell is cached on install, fonts are cached as they load.
-const VERSION = 'tailport-v6';
+const VERSION = 'tailport-v7';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/art.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/themes.js', 'js/ui.js', 'js/cutout.js', 'js/birth.js', 'js/photo.js', 'js/survey.js', 'js/heic-worker.js', 'js/video.js',
+  'js/app.js', 'js/art.js', 'js/festive.js', 'js/look-editor.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/themes.js', 'js/ui.js', 'js/cutout.js', 'js/birth.js', 'js/photo.js', 'js/survey.js', 'js/heic-worker.js', 'js/video.js',
   'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png', 'sample-pet.jpg',
 ];
 

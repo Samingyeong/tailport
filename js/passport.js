@@ -1,3 +1,4 @@
+import { stickerBox, portraitBox, LOOKS } from './festive.js';
 // Passport pieces: the cover, the opening animation, and the decorated case.
 import { state, petName, fmtBirth, coatName, romanize } from './store.js';
 import { THEMES, matchTheme, skyFill } from './themes.js';
@@ -14,15 +15,12 @@ const item = (id) => ITEMS.find((x) => x.id === id);
 export const stickerSrc = () => (state.sticker && state.sticker.src) || photoSrc();
 
 // The pet's own name goes into the lettering and the face sticker ("보리" was the canvas sample).
-const LETTER = '보리 여행 중';
-const letterText = () => `${petName()} 여행 중`;
 function personalize(it, html, thumb) {
   if (it.id === 'bori') {
-    return `<img src="${stickerSrc()}" alt="" style="width:${thumb ? 50 : 64}px;max-height:${thumb ? 66 : 80}px;height:auto;object-fit:contain;display:block">`;
+    return `<img src="${stickerSrc()}" alt="" style="width:${thumb ? 50 : 64}px;height:${thumb ? 66 : 80}px;object-fit:contain;display:block">`;
   }
   if (it.id === 'letter') {
-    const t = letterText(), k = Math.min(1, LETTER.length / t.length);
-    return html.replace(LETTER, esc(t)).replace(/font-size: (\d+(?:\.\d+)?)px/, (m, n) => `font-size: ${Math.round(n * k * 10) / 10}px`);
+    return `<canvas class="deco-letter" data-letter width="804" height="162" role="img" aria-label="${esc(petName())} 여행 중"></canvas>`;
   }
   return html.replaceAll('__PHOTO__', photoSrc());
 }
@@ -31,7 +29,7 @@ export const itemThumb = (it) => personalize(it, it.thumb, true);
 export const itemName = (it) => (it.id === 'bori' ? `${petName()} 얼굴` : it.id === 'letter' ? `${petName()} 여행 중 레터링` : it.name);
 export const itemShort = (it) => (it.id === 'bori' ? `${petName()} 얼굴` : it.short);
 // The face sticker already has its white border baked in, so it only gets a soft shadow.
-const dieOf = (it) => (it.id === 'bori' ? 'filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.22));' : it.die);
+const dieOf = (it) => (['letter', 'bori'].includes(it.id) ? 'filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.22));' : it.die);
 
 // Base cover art, designed at 226 x 330 and scaled to w.
 export function coverInner(w) {
@@ -55,9 +53,14 @@ export function decoratedCase(d = state.deco) {
   const c = item(d.case) || item('navy');
   let h = `<div style="position:absolute;inset:0">${c.art}</div>`;
   for (const it of ITEMS) {
-    if (it.kind !== 'sticker' || !d.stickers[it.id]) continue;
-    const [x, y, r] = it.pos;
-    h += `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
+    if (it.kind !== 'sticker' || !d.stickers[it.id] || (it.id === 'bori' && d.look)) continue;
+    const [x, y, r, width, height] = stickerBox(it.id, it.pos, d);
+    const size = width ? `width:${width}px;height:${height}px;` : '';
+    h += `<div data-piece="${it.id}" ${width ? 'data-fitted' : ''} style="position:absolute;left:${x}px;top:${y}px;${size}transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
+  }
+  if (LOOKS[d.look] && state.photo) {
+    const [x, y, w] = portraitBox(d);
+    h += `<canvas class="look-on-book" data-look="${d.look}" width="500" height="550" style="left:${x}px;top:${y}px;width:${w}px" aria-label="${esc(petName())} · ${LOOKS[d.look]}"></canvas>`;
   }
   return h;
 }
@@ -68,9 +71,10 @@ export function charmArt(d = state.deco) {
 }
 
 // Closed decorated passport inside a box of `boxW` x `boxH` (case centred).
-export function decoratedScene(boxW = 350, boxH = 234, d = state.deco) {
-  const left = Math.round((boxW - PREVIEW.cw) / 2) - 12;
-  return `<div style="position:absolute;left:${left - PREVIEW.cx}px;top:${Math.round((boxH - PREVIEW.ch) / 2) - PREVIEW.cy}px;width:${PREVIEW.cx * 2 + PREVIEW.cw}px;height:${boxH}px">
+export function decoratedScene(d = state.deco) {
+  const boxH = 278;
+  const offset = PREVIEW.cx + PREVIEW.cw / 2 + (d.charm && d.charm !== 'none' ? 12 : 0);
+  return `<div style="position:absolute;left:calc(50% - ${offset}px);top:${Math.round((boxH - PREVIEW.ch) / 2) - PREVIEW.cy}px;width:${PREVIEW.cx * 2 + PREVIEW.cw}px;height:${boxH}px">
       <div style="position:absolute;left:${PREVIEW.cx}px;top:${PREVIEW.cy}px;width:${PREVIEW.cw}px;height:${PREVIEW.ch}px">${decoratedCase(d)}</div>${charmArt(d)}</div>`;
 }
 

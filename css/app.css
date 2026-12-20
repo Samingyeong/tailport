@@ -102,8 +102,8 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .banner.solid .b-s { color: rgba(255,255,255,.9); }
 
 /* deco shop */
-.pv { position: relative; flex: none; height: 234px; border-radius: 24px; background: var(--green-pane); overflow: hidden; }
-.shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pv { position: relative; flex: none; height: 278px; border-radius: 24px; background: var(--green-pane); overflow: hidden; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .shop-tile { border: 0; padding: 0 0 8px; border-radius: 14px; background: #FFFFFF; display: grid; gap: 6px; justify-items: center; text-align: center; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .2s; position: relative; }
 .shop-tile[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--green); }
 .shop-tile .th { width: 100%; height: 80px; border-radius: 14px 14px 0 0; background: #F2F4F6; display: grid; place-items: center; overflow: hidden; }
@@ -233,3 +233,40 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .photo-note { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 13px; color: var(--ink2); text-align: center; }
 .survey-context { margin: 0 0 8px; font-size: 15px; line-height: 1.55; color: var(--green-dark); background: var(--green-weak); padding: 12px 15px; border-radius: 14px; }
 .scale-ends { margin-top: -5px; }
+
+/* Fit lettering to the available cell, including the five-column tester grid. */
+.shop-tile, .shop-tile .th, .perk, .perk > span:first-child { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.perk > span:first-child { grid-template-rows: minmax(0, 1fr); }
+.perk-art { display: grid; place-items: center; width: 100%; height: 100%; grid-template: minmax(0,1fr) / minmax(0,1fr); transform: scale(.62); }
+@media (max-width: 360px) { .perk-art { transform: scale(.50); } }
+.perk-letter { display: grid; width: 100%; place-items: center; }
+.deco-letter { width: 100%; height: auto; display: block; }
+.th .deco-letter, .perk .deco-letter { width: 91%; max-width: 140px; filter: drop-shadow(0 1px 1px #0003); }
+.look-on-book { position: absolute; height: auto; transform: rotate(5deg); filter: drop-shadow(0 2px 2px #0004); }
+[data-piece="postmark"][data-fitted] svg { width: 100%; height: 100%; }
+[data-piece="merry"][data-fitted] > span { font-size: 18px !important; }
+.look-picker { padding: 13px; border-radius: 20px; background: white; }
+.look-head, .zoom-row, .share-extras { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.look-head { min-height: 36px; margin-bottom: 8px; }
+.look-head h2 { font-size: 19px; }
+.look-head > :last-child, .zoom-row button { display: flex; align-items: center; gap: 5px; background: #e6f5eb; padding: 7px 12px; border-radius: 16px; color: #106043; font-size: 13px; font-weight: 700; border: 0; }
+.look-head > span:last-child { background: transparent; padding-right: 2px; }
+.look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.look-grid button { position: relative; border: 0; padding: 5px 0 7px; border-radius: 12px; background: #fff3ea; color: #482f32; display: grid; justify-items: center; gap: 3px; font-weight: 600; font-size: 13px; }
+.look-grid button:nth-child(2), .look-grid button:nth-child(4) { background: #edf5ee; }
+.look-grid button:nth-child(3), .look-grid button:nth-child(6) { background: #fbeef2; }
+.look-grid button:nth-child(5) { background: #eaf2fc; }
+.look-grid canvas { width: 76%; max-width: 81px; height: auto; filter: drop-shadow(0 2px 2px #44253120); }
+.look-grid button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--green); }
+.look-grid svg { position: absolute; top: 5px; right: 5px; width: 19px; height: 19px; padding: 2px; border-radius: 50%; background: var(--green); }
+.look-picker .hint { margin: 10px 0 0; }
+.face-crop { width: min(78%, 29dvh, 260px); height: auto; margin: 0 auto; touch-action: none; cursor: grab; display: block; filter: drop-shadow(0 3px 6px #44361c26); }
+.face-crop:active { cursor: grabbing; }
+.zoom-row { width: 100%; margin: 5px 0; font-size: 14px; }
+.zoom-row input { flex: 1; min-width: 0; height: 36px; accent-color: var(--green); }
+.share-extras { justify-content: center; flex-wrap: wrap; }
+.face-save { color: var(--green); font-weight: 700; }
+@media(max-width: 370px) {
+  .look-grid button, .share-extras button { font-size: 12px; }
+  .tabs button { padding: 0 3px; font-size: 13px; }
+}

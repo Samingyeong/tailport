@@ -1,4 +1,6 @@
 // Tailport PWA: router, screens and actions.
+import { LOOKS } from './festive.js';
+import { lookPicker, paintDecorations, editLook, facePng } from './look-editor.js';
 import { CONFIG } from './config.js';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
@@ -348,7 +350,10 @@ function decoTile(it, d) {
 }
 
 S.deco = () => {
-  if (!ui.draft) ui.draft = JSON.parse(JSON.stringify(state.deco));
+  if (!ui.draft) {
+    ui.draft = JSON.parse(JSON.stringify(state.deco));
+    ui.restoreFace = false;
+  }
   const d = ui.draft, tab = ui.decoTab, tester = isTester();
   const kind = { c: 'case', h: 'charm', s: 'sticker' }[tab];
   let grid;
@@ -366,9 +371,9 @@ S.deco = () => {
   const tabBtn = (t, txt) => `<button role="tab" class="${t === 'x' ? 'x' : ''}" aria-selected="${tab === t}" data-act="deco-tab" data-v="${t}">${t === 'x' ? `<span class="reddot">${txt}</span>` : txt}</button>`;
   return `<div class="scr" style="gap:10px">
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
-  <div class="pv" style="background:${skyFill(THEMES[matchTheme(d.case)])}" aria-label="꾸민 여권 미리보기">${decoratedScene(document.getElementById('app').clientWidth - 40, 234, d)}</div>
+  <div class="pv" style="background:${skyFill(THEMES[matchTheme(d.case)])}" aria-label="꾸민 여권 미리보기">${decoratedScene(d)}</div>
   <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('x', '크리스마스')}</div>
-  ${testerBanner()}
+  ${tab === 'x' ? lookPicker(d) : testerBanner()}
   <div class="shop-grid" role="tabpanel">${grid}</div>
   ${tab === 's' ? '<p class="hint" style="margin:0">스티커는 여러 개 붙일 수 있어요. 한 번 더 누르면 떼어져요.</p>' : ''}
   <div class="sticky-bottom"><button class="btn primary" data-act="deco-save" data-total="${total}">${label}</button></div>
@@ -383,7 +388,7 @@ S.unlock = () => {
       <div style="display:grid;gap:8px;justify-items:start"><span class="tag green">${esc(state.tester.code)}</span><h1>이미 테스터 혜택을<br>받고 계세요</h1><p class="sub">프리미엄 ${PREMIUM.length}개와 크리스마스 히든 ${XMAS.length}개가 모두 무료예요.</p></div>
       <div class="bottom"><a class="btn primary" href="#/deco">꾸미러 가기</a></div></div>`;
   }
-  const thumbs = PREMIUM.map((it) => `<div style="display:grid;gap:4px;justify-items:center;font-size:11px;font-weight:600;color:var(--ink3)"><span style="width:100%;aspect-ratio:1;border-radius:10px;background:#F2F4F6;display:grid;place-items:center;overflow:hidden"><span style="transform:scale(.62)">${itemThumb(it)}</span></span><span style="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(itemShort(it))}</span></div>`).join('');
+  const thumbs = PREMIUM.map((it) => `<div class="perk" style="display:grid;gap:4px;justify-items:center;font-size:11px;font-weight:600;color:var(--ink3)"><span style="width:100%;aspect-ratio:1;border-radius:10px;background:#F2F4F6;display:grid;place-items:center;overflow:hidden"><span class="${it.id === 'letter' ? 'perk-letter' : 'perk-art'}">${itemThumb(it)}</span></span><span style="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(itemShort(it))}</span></div>`).join('');
   const li = (t, s) => `<li style="display:flex;gap:10px;align-items:flex-start"><span style="width:22px;height:22px;border-radius:50%;background:var(--green-weak);color:var(--green);display:grid;place-items:center;flex:none;margin-top:1px">${icon(P.check, 14, 'currentColor', '2.6')}</span><span style="font-size:15px;line-height:22px;font-weight:600">${t}<span class="hint" style="display:block;font-weight:500">${s}</span></span></li>`;
   const closed = !beforeDeadline();
   return `<div class="scr">
@@ -396,7 +401,7 @@ S.unlock = () => {
   </div>
   <section class="card" style="display:grid;gap:12px">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:18px">무료로 열리는 아이템 ${PREMIUM.length}개</h2><span style="font-size:13px;font-weight:700;color:var(--red)">${CONFIG.deadlineLabel}까지</span></div>
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${thumbs}</div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${thumbs}</div>
     <div style="display:flex;align-items:center;gap:10px;background:var(--red-weak);border-radius:14px;padding:10px 12px"><div style="flex:1"><div style="font-size:15px;font-weight:700;color:var(--red)">+ 크리스마스 히든 ${XMAS.length}개</div><div class="hint">열어 보기 전까진 비밀이에요</div></div><span style="display:flex;gap:4px">${'<span class="qbox" style="width:28px;height:28px;font-size:16px;border-radius:8px">?</span>'.repeat(3)}</span></div>
     <p class="hint" style="margin:0">여권 카드 실물도 오픈하면 무료 (4,900원 상당 · 개발 중)</p>
   </section>
@@ -443,7 +448,10 @@ S.share = () => {
     <button class="btn neutral" data-act="save-story" ${disabled}>${icon(P.download, 19)}저장</button>
     <button class="btn primary" data-act="share-story" ${disabled}>${icon(P.insta, 21)}인스타 공유</button>
   </div>
+  <div class="share-extras">
+  ${state.photo && LOOKS[state.deco.look] ? `<button class="tag-copy face-save" data-act="save-face">${icon(P.download, 15)}얼굴 스티커 저장</button>` : ''}
   <button class="tag-copy" data-act="copy-tag">${icon(P.copy, 15)}${esc(CONFIG.hashtag)} 복사</button>
+  </div>
 </div>`;
 };
 
@@ -517,6 +525,7 @@ function render(keepScroll = false) {
   lastRoute = key;
   if (r.name === 'welcome') drawWelcome(app.querySelector('.flatlay canvas'));
   fitStages(app);
+  if (r.name === 'deco' || r.name === 'unlock') paintDecorations(app, ui.draft || state.deco);
   document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
   if (fresh) track('view', { s: r.name });
   if (fresh && r.name === 'photo') warmUp();
@@ -585,7 +594,7 @@ function surveyPayload() {
       started: first('start'), issued: state.issuedAt ? new Date(state.issuedAt).toISOString() : null,
       photo: !!state.photo, decoSaved: count('deco_save'), shared: count('share'), saved: count('save_story'),
       paidIntent: count('paid_intent'), goodsAlert: count('goods_alert'), xmasLockedTap: count('xmas_locked'),
-      equipped: { case: state.deco.case, charm: state.deco.charm, stickers: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]) },
+      equipped: { look: state.deco.look || null, case: state.deco.case, charm: state.deco.charm, stickers: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]) },
     },
     standalone: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone,
     ua: navigator.userAgent.slice(0, 120),
@@ -713,8 +722,33 @@ const A = {
 
   // decorating
   'deco-tab': (el) => { ui.decoTab = el.dataset.v; rerender(); },
+  'choose-look': (el) => {
+    if (!state.photo) { toast('여권 사진을 먼저 넣어 주세요'); return; }
+    const d = ui.draft, id = el.dataset.v;
+    if (!LOOKS[id]) return;
+    if (d.look === id) {
+      delete d.look;
+      if (ui.restoreFace) d.stickers.bori = true;
+      ui.restoreFace = false;
+    } else {
+      if (d.stickers.bori) {
+        ui.restoreFace = true;
+        delete d.stickers.bori;
+        toast('얼굴 스티커를 크리스마스 사진으로 바꿨어요');
+      }
+      d.look = id;
+      d.crop ??= { zoom: 1.12, x: 0, y: 0 };
+    }
+    rerender();
+  },
+  'adjust-look': () => editLook(ui.draft, rerender).catch(() => toast('여권 사진을 확인해 주세요')),
   'deco-pick': (el) => {
     const it = ITEMS.find((x) => x.id === el.dataset.v), d = ui.draft;
+    if (it.id === 'bori') ui.restoreFace = false;
+    if (it.id === 'bori' && d.look) {
+      delete d.look;
+      toast('크리스마스 사진을 얼굴 스티커로 바꿨어요');
+    }
     if (it.kind === 'sticker') d.stickers[it.id] = !d.stickers[it.id];
     else d[it.kind] = it.id;
     if (!isFree(it)) track('paid_try', { i: it.id });
@@ -737,6 +771,7 @@ const A = {
   },
   'deco-free-only': () => {
     const d = ui.draft;
+    ui.restoreFace = false;
     for (const it of ITEMS) {
       if (isFree(it)) continue;
       if (it.kind === 'sticker') delete d.stickers[it.id];
@@ -796,6 +831,13 @@ const A = {
       toast('저장했어요. 인스타 스토리에서 방금 저장한 파일을 골라 주세요');
       setTimeout(() => { location.href = 'instagram://story-camera'; }, 900);
     } else toast('저장했어요. 휴대폰으로 옮겨 인스타 스토리에 올려 주세요');
+  },
+  'save-face': async () => {
+    try {
+      const blob = await facePng();
+      downloadBlob(blob, `tailport-${state.deco.look}-sticker.png`);
+      toast('투명 배경 스티커를 저장했어요');
+    } catch { toast('스티커를 저장하지 못했어요. 다시 시도해 주세요'); }
   },
   'save-story': () => {
     const v = ui.story;
@@ -893,6 +935,7 @@ app.addEventListener('change', async (e) => {
     });
     if (location.hash !== route) return;
     state.photo = photo;
+    delete state.deco.crop;
     state.sticker = null;
     track('photo');
     ensureSticker();

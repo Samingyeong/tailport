@@ -1,3 +1,4 @@
+import { stickerBox, portraitBox, lettering, portrait, LOOKS } from './festive.js';
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
 import { state, petName, fmtBirth, fmtDate, coatName, romanize } from './store.js';
@@ -203,7 +204,10 @@ async function dataPage(t) {
   ctx.save(); rr(ctx, x, y, w, h, 10); ctx.clip();
   ctx.fillStyle = t.paper; ctx.fillRect(x, y, w, h);
   const img = state.photo && await loadImg(state.photo).catch(() => null);
-  if (img) {
+  if (img && LOOKS[state.deco.look]) {
+    const badge = portrait(img, state.deco);
+    ctx.drawImage(badge, x + 2, y + (h - 293) / 2, 266, 293);
+  } else if (img) {
     const r = Math.max(w / img.width, h / img.height);
     ctx.drawImage(img, x + (w - img.width * r) / 2, y + (h - img.height * r) / 2, img.width * r, img.height * r);
   } else paw(ctx, x + w / 2, y + h / 2, 6, t.mid);
@@ -336,21 +340,22 @@ async function svgImage(svg) {
 async function stickers(ctx, S) {
   for (const it of ITEMS) {
     if (it.kind !== 'sticker' || !state.deco.stickers[it.id]) continue;
-    const [x, y, r] = it.pos;
+    if (it.id === 'bori' && state.deco.look) continue;
+    const [x, y, r, width, height] = stickerBox(it.id, it.pos, state.deco);
     let piece = null, pw = 0, ph = 0, ox = 0, oy = 0;
     try {
       if (it.id === 'bori') {
         const img = await loadImg(state.sticker?.src || state.photo);
-        pw = 64; ph = Math.min(80, (img.height / img.width) * 64);
-        piece = canvas(Math.round(pw * S), Math.round(ph * S));
-        piece.getContext('2d').drawImage(img, 0, 0, piece.width, piece.height);
-      } else if (it.id === 'letter' || it.id === 'merry') {
-        const name = petName(), text = `${name} 여행 중`;
-        const lines = it.id === 'letter' ? [[text, '#E8577A']] : [['Merry', '#D93A3F'], ['Woofmas', '#2F8A57']];
-        const size = it.id === 'letter' ? 30 * Math.min(1, 7 / text.length) : 25;
-        piece = textSticker(lines, size, S); pw = piece.width / S; ph = piece.height / S; ox = -3; oy = -3;
-        const room = 150 - x - ox + 6; // like the app: may peek a little past the edge, never run off
-        if (pw > room) { ph *= room / pw; pw = room; }
+        const factor = Math.min(width / img.width, height / img.height);
+        pw = img.width * factor; ph = img.height * factor;
+        ox = (width - pw) / 2; oy = (height - ph) / 2;
+        piece = img;
+      } else if (it.id === 'letter') {
+        piece = lettering(petName()); pw = width; ph = height;
+      } else if (it.id === 'merry') {
+        piece = textSticker([['Merry', '#D93A3F'], ['Woofmas', '#2F8A57']], 25, S);
+        pw = width || piece.width / S; ph = height || piece.height / S;
+        ox = -3; oy = -3;
       } else {
         const m = it.art.match(/<svg width="(\d+)" height="(\d+)"/);
         pw = +m[1]; ph = +m[2];
@@ -359,6 +364,7 @@ async function stickers(ctx, S) {
         piece = cut.c; ox = -cut.pad / S; oy = -cut.pad / S; pw = piece.width / S; ph = piece.height / S;
       }
     } catch (e) { console.warn('sticker skipped', it.id, e); continue; }
+    if (it.id === 'postmark' && width) { pw = width; ph = height; ox = oy = 0; }
     ctx.save();
     ctx.translate(x + ox + pw / 2, y + oy + ph / 2); ctx.rotate((r * Math.PI) / 180);
     ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 2 * S; ctx.shadowOffsetY = 1 * S;
@@ -388,6 +394,15 @@ async function coverPortrait() {
   ctx.setLineDash([1.2,1]); ctx.strokeStyle = '#fff6cb85'; ctx.lineWidth = .5;
   rr(ctx, 12, 4, 134, 204, 6); ctx.stroke(); ctx.restore();
   await stickers(ctx, Math.max(sx, sy));
+  if (LOOKS[state.deco.look] && state.photo) {
+    const img = await loadImg(state.photo).catch(() => null);
+    if (img) {
+      const [x, y, width] = portraitBox(state.deco);
+      ctx.save(); ctx.shadowColor = '#1c191c55'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
+      ctx.drawImage(portrait(img, state.deco), x, y, width, width * 1.1);
+      ctx.restore();
+    }
+  }
   const charm = ITEMS.find(it => it.kind === 'charm' && it.id === state.deco.charm);
   if (charm?.art) {
     // The shop uses two SVG elements positioned by an HTML wrapper.
