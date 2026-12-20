@@ -89,9 +89,11 @@ export const fmtDate = (t) => { const d = new Date(t); return `${d.getFullYear()
 export const fmtBirth = (b) => (b ? b.replaceAll('-', '.') : '');
 export function age(b) {
   if (!b) return '';
-  const d = new Date(b), n = new Date();
-  let y = n.getFullYear() - d.getFullYear();
-  if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) y--;
+  const [year, month, day] = b.split('-').map(Number), n = new Date();
+  if (!month) return year + '년생';
+  if (!day) return year + '년 ' + month + '월생';
+  let y = n.getFullYear() - year;
+  if (n.getMonth() + 1 < month || (n.getMonth() + 1 === month && n.getDate() < day)) y--;
   return y < 1 ? '아기' : `${y}살`;
 }
 // Picks the right particle: josa('보리', '이', '가') -> '가', josa('콩', '이', '가') -> '이'.
@@ -118,7 +120,7 @@ export function romanize(s) {
 
 export function ensurePassportNo() {
   if (state.passportNo) return state.passportNo;
-  const md = state.pet.birth ? state.pet.birth.slice(5).replace('-', '') : '0000';
+  const md = (state.pet.birth || '').slice(5).replace('-', '').padEnd(4, '0');
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   let tail = '';
   for (let i = 0; i < 4; i++) tail += abc[Math.floor(Math.random() * abc.length)];

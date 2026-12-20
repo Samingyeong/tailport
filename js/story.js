@@ -209,7 +209,7 @@ async function dataPage(t) {
   } else paw(ctx, x + w / 2, y + h / 2, 6, t.mid);
   ctx.restore();
   ctx.strokeStyle = t.ink + '55'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 10); ctx.stroke();
-  const fields = [['이름 NAME', name], ['생일 BIRTH', fmtBirth(p.birth)], ['별명 NICK', pr.nick], ['털 색 COAT', coatName()], ['직업 JOB', pr.job], ['특기 SKILL', pr.skill]];
+  const fields = [['이름 NAME', name], [p.birth?.length === 4 ? '출생 BIRTH' : p.birth?.length === 7 ? '생년월 BIRTH' : '생일 BIRTH', fmtBirth(p.birth)], ['별명 NICK', pr.nick], ['털 색 COAT', coatName()], ['직업 JOB', pr.job], ['특기 SKILL', pr.skill]];
   ctx.textAlign = 'left';
   fields.forEach(([label, value], i) => {
     const fx = 359 + (i % 2) * 255, fy = 164 + Math.floor(i / 2) * 117;

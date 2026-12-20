@@ -7,6 +7,9 @@ import {
 import { ITEMS } from './art.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
 import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js';
+import { questions, answerLines, SURVEY_VERSION } from './survey.js';
+import { birthFromParts } from './birth.js';
+import { readPhoto } from './photo.js';
 import { makeSticker, warmUp } from './cutout.js';
 import { THEMES, matchTheme, skyFill } from './themes.js';
 import { buildScene, drawStory, canvasBlob, drawWelcome } from './story.js';
@@ -56,6 +59,39 @@ S.welcome = () => {
 </div>`;
 };
 
+// Store the precision the guardian chose: YYYY, YYYY-MM, YYYY-MM-DD or empty.
+function birthFields(value) {
+  const now = new Date(), [year, month, day] = value.split('-').map(Number);
+  const yearMax = now.getFullYear();
+  const monthMax = year === yearMax ? now.getMonth() + 1 : 12;
+  const dayMax = year === yearMax && month === monthMax ? now.getDate() : new Date(year, month, 0).getDate();
+  const part = (key, title, current, max, enabled) => {
+    const options = Array.from({ length: key === 'year' ? max - 1899 : max }, (_, i) => {
+      const n = key === 'year' ? max - i : i + 1;
+      return `<option value="${n}" ${n === current ? 'selected' : ''}>${n}${title}</option>`;
+    }).join('');
+    const label = key === 'year' ? '연도' : title;
+    return `<select class="input" aria-label="태어난 ${label}" data-birth="${key}" ${enabled ? '' : 'disabled'}><option value="">${label} 선택</option>${options}</select>`;
+  };
+  return `<div class="field" role="group" aria-label="생년월일">
+    <span class="label">생년월일 <span class="muted">· 선택</span></span>
+    <div class="birth-fields">
+      ${part('year', '년', year, yearMax, true)}
+      ${part('month', '월', month, monthMax, year)}
+      ${part('day', '일', day, dayMax, month)}
+    </div>
+    <span class="hint">정확한 생일을 모르면 연도나 연월까지만 골라도 돼요.</span>
+  </div>`;
+}
+
+function changeBirth(el) {
+  const values = [...app.querySelectorAll('[data-birth]')].map(field => Number(field.value));
+  state.pet.birth = birthFromParts(...values);
+  save();
+  rerender();
+  app.querySelector(`[data-birth="${el.dataset.birth}"]`)?.focus({ preventScroll: true });
+}
+
 S.pet = (q) => {
   const p = state.pet, edit = q.edit;
   return `<div class="scr">
@@ -68,34 +104,36 @@ S.pet = (q) => {
   <label class="field"><span class="label">이름</span><input class="input" data-bind="pet.name" value="${esc(p.name)}" placeholder="예: 보리" maxlength="10" autocomplete="off" enterkeyhint="next"></label>
   <label class="field"><span class="label">품종</span><input class="input" data-bind="pet.breed" value="${esc(p.breed)}" placeholder="${p.species === 'cat' ? '예: 코리안 숏헤어' : '예: 웰시코기'}" maxlength="16" list="breeds" autocomplete="off"></label>
   <datalist id="breeds">${(p.species === 'cat' ? ['코리안 숏헤어', '러시안 블루', '브리티시 숏헤어', '스코티시 폴드', '먼치킨', '페르시안', '랙돌', '믹스'] : ['말티즈', '푸들', '포메라니안', '비숑 프리제', '시츄', '웰시코기', '진돗개', '골든 리트리버', '치와와', '믹스']).map((b) => `<option value="${b}">`).join('')}</datalist>
-  <label class="field"><span class="label">생년월일</span><input class="input" type="date" data-bind="pet.birth" value="${esc(p.birth)}" max="${new Date().toISOString().slice(0, 10)}"></label>
+  ${birthFields(p.birth)}
   <div class="field"><span class="label">성별</span>
     <div class="seg"><button data-act="sex" data-v="m" aria-pressed="${p.sex === 'm'}">남아</button><button data-act="sex" data-v="f" aria-pressed="${p.sex === 'f'}">여아</button></div>
     <button class="check-row" data-act="neut" role="checkbox" aria-checked="${p.neut}"><span class="box">${icon(P.check, 16, '#fff', '2.4')}</span>중성화했어요</button>
   </div>
-  <label class="field"><span class="label">보호자 이름 <span class="muted" style="font-weight:500">· 선택</span></span><input class="input" data-bind="guardian" value="${esc(state.guardian)}" placeholder="여권 안쪽 부탁 문구에 적혀요" maxlength="10" autocomplete="off"></label>
+  <label class="field"><span class="label">보호자 이름 <span class="muted" style="font-weight:500">· 선택</span></span><input class="input" data-bind="guardian" value="${esc(state.guardian)}" placeholder="내 여권 정보면에서만 보여요" maxlength="10" autocomplete="off"></label>
   <div class="sticky-bottom">
     <button class="btn primary" data-act="${edit ? 'edit-done' : 'next'}" data-to="#/photo" data-need="pet.name" ${p.name.trim() ? '' : 'aria-disabled="true"'}>${edit ? '저장하기' : '다음: 여권 사진 넣기'}</button>
   </div>
 </div>`;
 };
 
+const photoJob = { status: '', error: '' };
 S.photo = (q) => {
   const has = !!state.photo, edit = q.edit, name = esc(petName());
   return `<div class="scr">
   ${edit ? topbar({ back: '#/data', title: '여권 사진 바꾸기' }) : `<header class="topbar"><a class="icon-btn" href="#/pet" aria-label="뒤로">${icon(P.back)}</a>${progress(2)}${stepLabel(2)}</header>`}
   <h1>${name} 얼굴이 잘 보이는<br>사진을 골라 주세요</h1>
   <div class="photo-frame">${has ? `<img src="${state.photo}" alt="${name} 여권 사진">` : `<span class="guide"></span><span style="color:#B0B8C1;display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600">${icon(P.camera, 36, '#B0B8C1')}사진을 넣어 주세요</span>`}</div>
+  <div class="photo-note" role="status">${photoJob.status ? `<span class="spin"></span>${photoJob.status}` : photoJob.error ? `<span class="err">${photoJob.error}</span>` : 'JPG · PNG · HEIC · HEIF 사진을 사용할 수 있어요.'}</div>
   ${has ? stickerRow() : ''}
   <ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;color:var(--ink2);font-weight:500">
     <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}정면에 가까울수록 여권 사진다워요</li>
     <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}간식을 카메라 위에 들면 렌즈를 봐요</li>
     <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}밝은 곳에서 찍으면 털 색이 예쁘게 나와요</li>
   </ul>
-  <input type="file" accept="image/*" capture="environment" id="cam" class="sr" data-photo>
-  <input type="file" accept="image/*" id="lib" class="sr" data-photo>
+  <input type="file" ${photoJob.status ? 'disabled' : ''} accept="image/*,image/heic,image/heif,.heic,.heif" capture="environment" id="cam" class="sr" data-photo>
+  <input type="file" ${photoJob.status ? 'disabled' : ''} accept="image/*,image/heic,image/heif,.heic,.heif" id="lib" class="sr" data-photo>
   <div class="sticky-bottom">
-    ${has ? `<button class="btn primary" data-act="${edit ? 'edit-done' : 'next'}" data-to="#/profile">${edit ? '저장하기' : '이 사진으로 할게요'}</button>
+    ${photoJob.status ? '<button class="btn primary" disabled>사진 처리 중…</button>' : has ? `<button class="btn primary" data-act="${edit ? 'edit-done' : 'next'}" data-to="#/profile">${edit ? '저장하기' : '이 사진으로 할게요'}</button>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label for="cam" class="btn neutral" style="font-size:16px">${icon(P.camera, 20)}다시 찍기</label><label for="lib" class="btn neutral" style="font-size:16px">${icon(P.image, 20)}앨범에서</label></div>`
     : `<label for="cam" class="btn primary">${icon(P.camera, 20)}사진 찍기</label><label for="lib" class="btn neutral">${icon(P.image, 20)}앨범에서 고르기</label>${edit ? '' : '<a class="btn text" href="#/profile">나중에 넣을게요</a>'}`}
   </div>
@@ -111,21 +149,25 @@ function stickerRow() {
 }
 
 // Builds the die-cut face sticker from the current photo (once per photo).
-const stickerJob = { busy: false, for: null };
+const stickerJob = { busy: false };
 async function ensureSticker() {
   if (!state.photo || stickerJob.busy) return;
   if (state.sticker && state.sticker.for === state.photo.length + ':' + state.photo.slice(-32)) return;
-  const key = state.photo.length + ':' + state.photo.slice(-32);
+  const photo = state.photo, key = photo.length + ':' + photo.slice(-32);
   stickerJob.busy = true;
   if (['photo', 'deco'].includes(parse().name)) rerender();
   try {
-    const r = await makeSticker(state.photo);
+    const r = await makeSticker(photo);
+    if (photo !== state.photo) return;
     state.sticker = { ...r, for: key };
     track('sticker', { cut: r.cut });
     save();
   } catch (e) { console.warn(e); }
-  stickerJob.busy = false;
-  if (['photo', 'deco', 'unlock'].includes(parse().name)) rerender();
+  finally {
+    stickerJob.busy = false;
+    if (photo !== state.photo) ensureSticker();
+    else if (['photo', 'deco', 'unlock'].includes(parse().name)) rerender();
+  }
 }
 
 const previewCard = () => {
@@ -232,7 +274,7 @@ S.home = () => {
   <button class="row-link" data-act="goods"><span class="t">실물 여권으로 받아 보기 <span class="tag dev">개발 중</span><span class="s">여권 수첩 · 여권 카드 · 이름표</span></span>${icon(P.chev, 18, '#8B95A1')}</button>
   ${surveyDone
     ? `<div class="row-link" style="background:transparent;padding:4px 4px 0"><span class="t muted" style="font-weight:500;font-size:14px">설문까지 해 주셔서 고마워요. 계속 편하게 써 주세요!</span></div>`
-    : `<a class="row-link" href="#/survey" style="background:var(--navy);color:#fff"><span class="t">다 써 보셨나요? 설문 5문항<span class="s" style="color:rgba(255,255,255,.75)">2분이면 끝나요 · 테스터 미션 마지막 단계</span></span>${icon(P.chev, 18, '#fff')}</a>`}
+    : `<a class="row-link" href="#/survey" style="background:var(--navy);color:#fff"><span class="t">여권 만들기는 어땠나요?<span class="s" style="color:rgba(255,255,255,.75)">설문 5문항 · 약 2분</span></span>${icon(P.chev, 18, '#fff')}</a>`}
   ${installHint()}
 </div>`;
 };
@@ -252,7 +294,7 @@ S.data = () => {
       <div style="min-width:0"><div class="dp-l">이름 / NAME</div><div class="jua" style="font-size:30px;line-height:38px;color:var(--navy)">${esc(petName())}</div><div style="font-size:13px;font-weight:600;color:var(--navy)">${esc([p.breed || petWord(), age(p.birth)].filter(Boolean).join(' · '))}</div></div>
     </div>
     <div class="dp-grid" style="padding:0 18px 16px">
-      ${kv('생년월일 / BIRTH', esc(fmtBirth(p.birth)) || '-')}${kv('성별 / SEX', sex)}
+      ${kv(({ 4: '출생 연도', 7: '생년월' }[p.birth?.length] || '생년월일') + ' / BIRTH', esc(fmtBirth(p.birth)) || '-')}${kv('성별 / SEX', sex)}
       ${kv('별명 / NICK', esc(pr.nick) || '-')}${kv('털 색 / COAT', esc(coatName()))}
       ${kv('직업 / JOB', esc(pr.job) || '-')}${kv('특기 / SKILL', esc(pr.skill) || '-')}
       ${kv('발급일 / ISSUED', fmtDate(state.issuedAt))}${kv('보호자 / GUARDIAN', esc(state.guardian) || '-')}
@@ -406,37 +448,33 @@ S.share = () => {
 };
 
 // ---------- survey ----------
-const Q = [
-  { id: 'ease', type: 'scale', q: '여권을 만드는 과정은 얼마나 쉬웠나요?', lo: '어려웠어요', hi: '아주 쉬웠어요' },
-  { id: 'best', type: 'one', q: '가장 마음에 든 건 뭐였나요?', opts: ['여권이 열리는 장면', '별명·직업·특기 정보면', '여권 꾸미기', '크리스마스 히든 아이템', '인스타 자랑 이미지'] },
-  { id: 'stuck', type: 'text', q: '헷갈리거나 막힌 곳이 있었나요?', ph: '어느 화면에서 뭐가 헷갈렸는지 적어 주세요. 없으면 비워 둬도 돼요.' },
-  { id: 'goods', type: 'one', q: '실물 여권이 나오면 받아 보고 싶나요?', opts: ['꼭 받고 싶어요', '가격을 보고 정할래요', '앱으로 충분해요'] },
-  { id: 'recommend', type: 'scale', q: '친구에게 테일포트를 추천할 마음이 있나요?', lo: '없어요', hi: '꼭 할래요', extra: true },
-];
-
 S.survey = () => {
-  const i = Math.min(ui.surveyStep, Q.length), q = Q[i - 1], a = ui.answers;
+  const a = ui.answers, Q = questions(a);
+  const i = Math.min(ui.surveyStep, Q.length), q = Q[i - 1];
   let body = '';
   if (q.type === 'scale') {
-    body = `<div class="scale" role="radiogroup" aria-label="${esc(q.q)}">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-checked="${a[q.id] === v}" aria-pressed="${a[q.id] === v}" data-act="ans" data-id="${q.id}" data-v="${v}">${v}</button>`).join('')}</div><div class="scale-ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
-    if (q.extra) body += `<label class="field" style="margin-top:10px"><span class="label">하고 싶은 말 <span class="muted" style="font-weight:500">· 선택</span></span><textarea class="input" data-ans="comment" placeholder="있으면 좋겠는 기능, 아쉬운 점 무엇이든요" maxlength="400">${esc(a.comment || '')}</textarea></label>`;
+    body = `<div class="scale" role="radiogroup" aria-label="${esc(q.q)}">${[1, 2, 3, 4, 5].map((v) => `<button role="radio" aria-label="${v}점 · ${q.labels[v - 1]}" aria-checked="${a[q.id] === v}" aria-pressed="${a[q.id] === v}" data-act="ans" data-id="${q.id}" data-v="${v}">${v}</button>`).join('')}</div><div class="scale-ends"><span>${q.labels[0]}</span><span>${q.labels[4]}</span></div>`;
+    if (q.extra) body += `<label class="field" style="margin-top:10px"><span class="label">바꾸고 싶은 점 <span class="muted" style="font-weight:500">· 선택</span></span><textarea class="input" data-ans="comment" placeholder="한 가지만 바꿀 수 있다면 무엇을 바꾸고 싶나요?" maxlength="400">${esc(a.comment || '')}</textarea></label>`;
   } else if (q.type === 'one') {
     body = `<div style="display:grid;gap:8px" role="radiogroup" aria-label="${esc(q.q)}">${q.opts.map((o) => `<button class="opt" role="radio" aria-checked="${a[q.id] === o}" aria-pressed="${a[q.id] === o}" data-act="ans" data-id="${q.id}" data-v="${esc(o)}"><span class="box" style="border-radius:50%">${icon(P.check, 14, '#fff', '2.6')}</span>${esc(o)}</button>`).join('')}</div>`;
+    if (a[q.id] === '기타') body += `<label class="field"><span class="label">다른 이유 · 선택</span><textarea class="input" data-ans="other" maxlength="300" placeholder="어떤 점이었는지 알려 주세요.">${esc(a.other || '')}</textarea></label>`;
   } else {
-    body = `<textarea class="input" data-ans="${q.id}" placeholder="${esc(q.ph)}" maxlength="400" style="min-height:160px">${esc(a[q.id] || '')}</textarea>`;
+    body = `<textarea class="input" aria-label="점수를 선택한 이유" data-ans="${q.id}" placeholder="${esc(q.ph)}" maxlength="400" style="min-height:160px">${esc(a[q.id] || '')}</textarea>`;
   }
   const ready = q.type === 'text' || a[q.id] != null;
   return `<div class="scr">
   <header class="topbar"><a class="icon-btn" href="${i === 1 ? '#/home' : '#/survey'}" data-act="${i === 1 ? '' : 'survey-back'}" aria-label="${i === 1 ? '닫기' : '이전 질문'}">${icon(i === 1 ? P.close : P.back)}</a>${progress(i, Q.length)}${stepLabel(i, Q.length)}</header>
   <h1 style="font-size:24px;line-height:32px">${esc(q.q)}</h1>
+  ${q.context ? `<p class="survey-context">${esc(q.context)}</p>` : ''}
   ${body}
-  <div class="sticky-bottom"><button class="btn primary" data-act="survey-next" ${ready ? '' : 'aria-disabled="true"'}>${i === Q.length ? '답변 보내기' : '다음'}</button></div>
+  ${q.type === 'text' ? '<p class="hint" style="margin:0">한 줄만 적어도 좋아요. 답하기 어렵다면 비워 두고 넘어가세요.</p>' : ''}
+  <div class="sticky-bottom"><button class="btn primary" data-act="survey-next" ${ready ? '' : 'aria-disabled="true"'}>${i === Q.length ? (CONFIG.surveyEndpoint ? '답변 보내기' : '작성 완료') : '다음'}</button></div>
 </div>`;
 };
 
 S.thanks = () => {
   const sent = state.survey && state.survey.sent;
-  const manual = !CONFIG.surveyEndpoint;
+  const manual = !CONFIG.surveyEndpoint || !sent;
   return `<div class="scr white">
   ${topbar({ back: '#/home', label: '닫기', close: true })}
   <div style="display:grid;justify-items:center;gap:14px;text-align:center;margin-top:24px">
@@ -471,6 +509,7 @@ function render(keepScroll = false) {
   const y = window.scrollY;
   if (fresh) {
     if (r.name !== 'deco') ui.draft = null;
+    if (r.name !== 'photo') photoJob.error = '';
     if (r.name === 'share') { ui.theme = null; prepareStory(); }
   }
   app.innerHTML = S[r.name](r.q);
@@ -531,21 +570,6 @@ function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
-// ---------- photo ----------
-async function readPhoto(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const tw = 480, th = 600, c = document.createElement('canvas');
-    c.width = tw; c.height = th;
-    const r = Math.max(tw / img.naturalWidth, th / img.naturalHeight), w = img.naturalWidth * r, h = img.naturalHeight * r;
-    c.getContext('2d').drawImage(img, (tw - w) / 2, (th - h) / 2, w, h);
-    return c.toDataURL('image/jpeg', 0.84);
-  } finally { URL.revokeObjectURL(url); }
-}
-
 // ---------- survey payload ----------
 function surveyPayload() {
   const ev = state.events;
@@ -555,6 +579,7 @@ function surveyPayload() {
     at: new Date().toISOString(),
     code: state.tester ? state.tester.code : null,
     species: state.pet.species,
+    surveyVersion: state.survey ? state.survey.version || 1 : SURVEY_VERSION,
     answers: state.survey ? state.survey.answers : ui.answers,
     funnel: {
       started: first('start'), issued: state.issuedAt ? new Date(state.issuedAt).toISOString() : null,
@@ -567,9 +592,7 @@ function surveyPayload() {
   };
 }
 function answersText() {
-  const a = state.survey ? state.survey.answers : ui.answers;
-  const lines = Q.map((q, i) => `${i + 1}. ${q.q}\n→ ${a[q.id] ?? '-'}`);
-  if (a.comment) lines.push(`하고 싶은 말\n→ ${a.comment}`);
+  const lines = answerLines(state.survey || { version: SURVEY_VERSION, answers: ui.answers });
   return `[테일포트 시범 테스트 설문]${state.tester ? ` ${state.tester.code}` : ''}\n\n${lines.join('\n\n')}`;
 }
 async function sendSurvey() {
@@ -783,12 +806,23 @@ const A = {
   },
 
   // survey
-  ans: (el) => { const q = Q.find((x) => x.id === el.dataset.id); ui.answers[q.id] = q.type === 'scale' ? +el.dataset.v : el.dataset.v; rerender(); },
+  ans: (el) => {
+    const q = questions(ui.answers)[ui.surveyStep - 1], value = el.dataset.v;
+    if (el.dataset.id !== q.id) return;
+    if (q.id === 'stage' && ui.answers.stage !== value) {
+      delete ui.answers.helpful;
+      delete ui.answers.barrier;
+      delete ui.answers.other;
+    }
+    if (['helpful', 'barrier'].includes(q.id) && value !== '기타') delete ui.answers.other;
+    ui.answers[q.id] = q.type === 'scale' ? +value : value;
+    rerender();
+  },
   'survey-back': () => { ui.surveyStep = Math.max(1, ui.surveyStep - 1); rerender(); },
   'survey-next': async (el) => {
     if (el.getAttribute('aria-disabled') === 'true') { toast('하나를 골라 주세요'); return; }
-    if (ui.surveyStep < Q.length) { ui.surveyStep++; rerender(); return; }
-    state.survey = { answers: { ...ui.answers }, at: Date.now() };
+    if (ui.surveyStep < questions(ui.answers).length) { ui.surveyStep++; rerender(); window.scrollTo(0, 0); return; }
+    state.survey = { version: SURVEY_VERSION, answers: { ...ui.answers }, at: Date.now() };
     stamp('survey'); track('survey'); save();
     if (CONFIG.surveyEndpoint) { el.setAttribute('aria-disabled', 'true'); el.textContent = '보내는 중…'; const ok = await sendSurvey(); if (!ok) toast('전송이 안 됐어요. 다음 화면에서 다시 보내 주세요'); }
     go('#/thanks');
@@ -839,20 +873,37 @@ app.addEventListener('input', (e) => {
     ui.codeInput = el.value.toUpperCase(); ui.codeErr = ''; ui.codeOk = false;
     const msg = app.querySelector('[data-code-msg]'); if (msg) msg.innerHTML = '';
   }
-  if (el.dataset.ans) ui.answers[el.dataset.ans] = el.value;
+  if (el.dataset.ans) ui.answers[el.dataset.ans] = el.value.trim();
 });
 app.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.dataset.code !== undefined) { e.preventDefault(); A['check-code'](); }
 });
 app.addEventListener('change', async (e) => {
   const el = e.target;
-  if (el.dataset.photo === undefined || !el.files || !el.files[0]) return;
+  if (el.dataset.birth) return changeBirth(el);
+  if (el.dataset.photo === undefined || !el.files?.[0] || photoJob.status) return;
+  const file = el.files[0], route = location.hash;
+  photoJob.status = '사진을 불러오고 있어요…';
+  photoJob.error = '';
+  rerender();
   try {
-    state.photo = await readPhoto(el.files[0]);
+    const photo = await readPhoto(file, () => {
+      photoJob.status = '이 기기에서 HEIC 사진을 변환하고 있어요…';
+      if (location.hash === route) rerender();
+    });
+    if (location.hash !== route) return;
+    state.photo = photo;
     state.sticker = null;
-    track('photo'); save(); rerender();
+    track('photo');
     ensureSticker();
-  } catch { toast('사진을 열지 못했어요. 다른 사진으로 해 주세요'); }
+  } catch {
+    photoJob.error = photoJob.status.includes('HEIC')
+      ? 'HEIC 사진을 열지 못했어요. 인터넷 연결을 확인하거나 JPG로 다시 시도해 주세요.'
+      : '사진을 열지 못했어요. 다른 사진으로 다시 시도해 주세요.';
+  } finally {
+    photoJob.status = '';
+    if (parse().name === 'photo') rerender();
+  }
 });
 
 let deferredInstall = null;
