@@ -79,8 +79,8 @@ async function withRecorder(scene, type, onProgress) {
 }
 
 // Returns { blob, kind: 'video' | 'image', ext }.
-export async function makeStoryVideo(onProgress = () => {}) {
-  const scene = await buildScene();
+export async function makeStoryVideo(onProgress = () => {}, theme) {
+  const scene = await buildScene(theme);
   const config = await pickConfig();
   if (config) {
     try { return { blob: await withWebCodecs(scene, config, onProgress), kind: 'video', ext: 'mp4' }; }

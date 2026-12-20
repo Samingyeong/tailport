@@ -1,8 +1,8 @@
 // Tailport service worker: app shell is cached on install, fonts are cached as they load.
-const VERSION = 'tailport-v4';
+const VERSION = 'tailport-v5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/art.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/ui.js', 'js/cutout.js', 'js/video.js',
+  'js/app.js', 'js/art.js', 'js/config.js', 'js/store.js', 'js/passport.js', 'js/story.js', 'js/themes.js', 'js/ui.js', 'js/cutout.js', 'js/video.js',
   'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png', 'sample-pet.jpg',
 ];
 
@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('tailport-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (e) => {

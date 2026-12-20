@@ -8,6 +8,8 @@ import { ITEMS } from './art.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
 import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js';
 import { makeSticker, warmUp } from './cutout.js';
+import { THEMES, matchTheme, skyFill } from './themes.js';
+import { buildScene, drawStory, canvasBlob, drawWelcome } from './story.js';
 import { makeStoryVideo } from './video.js';
 
 const app = document.getElementById('app');
@@ -23,30 +25,28 @@ const isFree = (it) => it.owned || !it.price || (it.xmas && isTester()) || (isTe
 const priceOf = (it) => (isFree(it) ? 0 : it.price);
 
 // ---------- local UI state per screen ----------
-const ui = { decoTab: 'c', draft: null, codeInput: '', codeErr: '', codeOk: false, surveyStep: 1, answers: {}, story: null, storyKey: '', storyProgress: 0 };
+const ui = { decoTab: 'c', draft: null, codeInput: '', codeErr: '', codeOk: false, surveyStep: 1, answers: {}, format: 'story', closed: false, theme: null, story: null, storyKey: '', storyProgress: 0 };
 
 // ---------- screens ----------
 const S = {};
 
 S.welcome = () => {
   const code = state.pendingCode;
-  return `<div class="scr white">
-  <header class="topbar"><span class="jua" style="font-size:22px;color:var(--green)">Tailport</span><span></span></header>
+  return `<div class="scr white welcome">
+  <header class="topbar"><span class="wordmark">Tailport</span><span></span></header>
   <div class="flatlay" aria-hidden="true">
-    <div style="position:absolute;left:50%;top:44px;margin-left:-10px;transform:rotate(8deg)">${coverBox(150, 219, 'box-shadow:0 2px 4px rgba(0,0,0,.1),0 18px 36px rgba(0,0,0,.2)')}</div>
-    <div class="obj" style="position:absolute;left:50%;top:176px;margin-left:-168px;width:196px;border-radius:14px;background:#FFFFFF;padding:10px 12px;transform:rotate(-7deg)">
-      <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--navy)"><span>PET ID CARD</span><span style="color:var(--green)">TAILPORT</span></div>
-      <div style="display:flex;gap:10px;margin-top:8px;align-items:center">
-        <img src="sample-pet.jpg" alt="" style="width:52px;height:64px;border-radius:6px;object-fit:cover">
-        <div><div class="jua" style="font-size:22px;color:var(--navy)">보리</div><div style="font-size:11px;font-weight:600;color:var(--ink3);letter-spacing:.06em">BORI · 220412</div></div>
+    <canvas width="900" height="616"></canvas>
+    <div class="souvenirs">
+      ${coverBox(154, 225)}
+      <div class="entry">TAILPORT<strong>첫 여권</strong>FIRST TRIP</div>
+      <div class="ticket"><b>TPT • BOARDING PASS</b>
+        <div><img src="sample-pet.jpg" alt=""><span><strong>보리</strong><br>BORI · 220412<i></i></span></div>
       </div>
     </div>
-    <div style="position:absolute;left:50%;top:40px;margin-left:-160px;width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 3px #B42318,inset 0 0 0 7px #E3F1E9,inset 0 0 0 9px #B42318;color:#B42318;display:grid;place-items:center;text-align:center;transform:rotate(-14deg)"><span><span style="display:block;font-size:10px;font-weight:700;letter-spacing:.14em">WOOF AIR</span><span class="jua" style="display:block;font-size:17px;line-height:22px">첫 여권</span><span style="display:block;font-size:10px;font-weight:700">TAILPORT</span></span></div>
-    <div style="position:absolute;right:22px;bottom:26px;width:54px;height:54px;border-radius:50%;box-shadow:inset 0 0 0 2.5px #2C5A8A,inset 0 0 0 5px #E3F1E9,inset 0 0 0 6.5px #2C5A8A;display:grid;place-items:center;transform:rotate(12deg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2C5A8A">${PAW}</svg></div>
   </div>
   <div style="display:grid;gap:10px;padding-top:6px">
     <h1>우리 아이 첫 여권,<br>같이 만들어요</h1>
-    <p class="sub">사진 한 장과 몇 가지 소개면 3분 안에 여권이 나와요. 예쁘게 꾸며서 인스타에 자랑해 보세요.</p>
+    <p class="sub">사진 한 장에 이름과 특기를 담아요. 완성한 여권은 인스타 사진이나 영상으로 공유할 수 있어요.</p>
   </div>
   ${code ? `<div class="banner"><span class="b-ic">${SPARK_FILL}</span><div style="flex:1;min-width:0"><div class="b-t">테스터 초대 코드가 있어요</div><div class="b-s">${esc(code)} · 여권을 만들면 프리미엄 꾸미기가 열려요</div></div></div>` : ''}
   <div class="bottom">
@@ -190,7 +190,7 @@ S.issued = () => `<div class="scr">
   <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${esc(CONFIG.hashtag)}</span>
     <button class="chip" style="height:40px;background:#fff" data-act="replay">${icon(P.replay, 18)}다시 열어 보기</button></div>
   <div class="bottom">
-    <a class="btn primary" href="#/share">${icon(P.insta, 20)}인스타 스토리에 자랑하기</a>
+    <a class="btn primary" href="#/share">${icon(P.insta, 20)}인스타에 자랑하기</a>
     <a class="btn text" href="#/home">여권 보러 갈게요</a>
   </div>
 </div>`;
@@ -217,8 +217,8 @@ S.home = () => {
   const n = Object.keys(state.stamps).length;
   const surveyDone = !!state.survey;
   return `<div class="scr">
-  <header class="topbar"><span class="jua" style="font-size:22px;color:var(--green)">Tailport</span><a class="icon-btn" style="margin:0 -12px 0 0" href="#/data" aria-label="정보면 보기">${icon(P.doc)}</a></header>
-  <h1 style="margin-top:-4px">${esc(petName())}의 여권</h1>
+  <header class="topbar"><span class="wordmark">Tailport</span><a class="icon-btn" style="margin:0 -12px 0 0" href="#/data" aria-label="정보면 보기">${icon(P.doc)}</a></header>
+  <h1 class="home-title">${esc(petName())}의 여권</h1>
   ${openingStage()}
   <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${fmtDate(state.issuedAt)} 발급 · 도장 ${n}개</span>
     <button class="chip" style="height:40px;background:#fff" data-act="replay">${icon(P.replay, 18)}다시 열기</button></div>
@@ -261,6 +261,7 @@ S.data = () => {
   </section>
   <section class="card" style="display:grid;gap:12px">
     <h2 style="font-size:18px">돌봄 정보</h2>
+    <p class="sub">${esc(petName())}${josa(petName(), '이', '가')} 어디서든 평소처럼 지낼 수 있도록 따뜻하게 돌봐 주세요.</p>
     ${[['알레르기', esc(allergy)], ['식사', `하루 ${c.meals}번 · 한 번에 ${c.gram}g`], ['매일 먹는 약', meds], ['그 밖에', esc(c.note) || '-']].map(([l, v]) => `<div style="display:flex;gap:12px;font-size:15px;line-height:22px"><span class="muted" style="width:88px;flex:none;font-weight:600">${l}</span><span style="font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${v}</span></div>`).join('')}
   </section>
   <button class="btn neutral" data-act="edit-menu">${icon(P.edit, 20)}정보 고치기</button>
@@ -323,7 +324,7 @@ S.deco = () => {
   const tabBtn = (t, txt) => `<button role="tab" class="${t === 'x' ? 'x' : ''}" aria-selected="${tab === t}" data-act="deco-tab" data-v="${t}">${t === 'x' ? `<span class="reddot">${txt}</span>` : txt}</button>`;
   return `<div class="scr" style="gap:10px">
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
-  <div class="pv" aria-label="꾸민 여권 미리보기">${decoratedScene(document.getElementById('app').clientWidth - 40, 234, d)}</div>
+  <div class="pv" style="background:${skyFill(THEMES[matchTheme(d.case)])}" aria-label="꾸민 여권 미리보기">${decoratedScene(document.getElementById('app').clientWidth - 40, 234, d)}</div>
   <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('x', '크리스마스')}</div>
   ${testerBanner()}
   <div class="shop-grid" role="tabpanel">${grid}</div>
@@ -367,25 +368,40 @@ S.unlock = () => {
 const inApp = () => /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(inapp|Line\//i.test(navigator.userAgent);
 const isMobile = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 
+const formats = { story: '스토리', feed: '피드', video: '영상 6초' };
+const themeId = () => ui.theme || matchTheme(state.deco.case);
+
 S.share = () => {
-  const v = ui.story, busy = !v || v.busy;
-  const pct = Math.round((ui.storyProgress || 0) * 100);
+  const v = ui.story, busy = v?.busy, video = ui.format === 'video', feed = ui.format === 'feed';
+  const pct = Math.round(ui.storyProgress * 100);
+  const alt = esc(petName()) + ' 여권 ' + formats[ui.format] + (video ? '' : ui.closed ? ' 표지' : ' 속지');
   let preview;
-  if (busy) preview = `<div style="position:relative;height:100%">${openingStage('radial-gradient(circle at 50% 55%, #2A6B4F 0, #0F5038 55%, #0A3626 100%)')}<div style="position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.92);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--green)"><div style="display:flex;justify-content:space-between"><span>스토리 영상 만드는 중</span><span data-pct>${pct}%</span></div><div style="height:4px;border-radius:9px;background:var(--green-weak);margin-top:6px;overflow:hidden"><span data-bar style="display:block;height:100%;width:${pct}%;background:var(--green);transition:width .2s"></span></div></div></div>`;
-  else if (v.kind === 'video') preview = `<video src="${v.url}" autoplay muted loop playsinline aria-label="${esc(petName())} 여권이 열리는 스토리 영상" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
-  else preview = `<img src="${v.url}" alt="${esc(petName())} 여권 스토리 이미지" style="width:100%;height:100%;display:block">`;
-  const ready = !busy;
-  return `<div class="scr">
-  ${topbar({ back: '#/home', title: '자랑하기' })}
-  <div style="display:grid;gap:6px"><h1>인스타 스토리에<br>${esc(petName())} 여권을 자랑해요</h1><p class="sub">여권이 열리는 6초짜리 영상이에요. ${esc(CONFIG.hashtag)} 태그도 달아 주세요.</p></div>
-  ${inApp() ? `<div class="install" style="background:#FFF4D6">${icon(P.share, 20, '#8A5A0B')}<div style="flex:1"><b>앱 안 브라우저에서는 영상 공유가 안 될 수 있어요</b><br>오른쪽 위 ⋯ 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요.</div></div>` : ''}
-  <div style="display:grid;place-items:center"><div class="story-box">${preview}</div></div>
-  <button class="chip" data-act="copy-tag" style="justify-self:center;height:40px;background:#fff">${icon(P.copy, 16)}${esc(CONFIG.hashtag)} 복사</button>
-  <div class="sticky-bottom">
-    <button class="btn primary" data-act="share-story" ${ready ? '' : 'aria-disabled="true"'}>${icon(P.insta, 20)}인스타 스토리에 올리기</button>
-    <button class="btn text" data-act="save-story" ${ready ? '' : 'aria-disabled="true"'}>${icon(P.download, 18)}${v && v.kind === 'image' ? '사진으로 저장' : '영상 저장'}</button>
-    <p class="hint" style="text-align:center;margin:0">공유 창에서 Instagram → 스토리를 고르면 바로 올라가요</p>
+  if (!v) preview = '<button class="chip" data-act="retry-story">다시 만들기</button>';
+  else if (busy) preview = `<div class="preparing" role="status"><div class="spin"></div>${video ? '영상 만드는 중' : '사진 만드는 중'} <span data-pct>${pct}%</span></div>`;
+  else if (v.kind === 'video') preview = `<video src="${v.url}" autoplay muted loop controls playsinline aria-label="${alt}"></video>`;
+  else preview = `<img src="${v.url}" alt="${alt}">`;
+  const disabled = !v || busy ? 'disabled' : '';
+  const lock = busy && video ? 'disabled' : '';
+  return `<div class="scr studio">
+  ${topbar({ back: '#/home', title: '여권 공유하기', right: !video
+    ? `<button class="view-side" data-act="toggle-cover">${ui.closed ? '속지 보기' : '표지 보기'}</button>`
+    : `<a class="icon-btn" href="#/deco" aria-label="표지 꾸미기">${icon(P.brush, 21)}</a>` })}
+  <div class="seg" role="group" aria-label="공유 형식">
+    ${Object.entries(formats).map(([k, label]) => `<button data-act="story-format" data-v="${k}" aria-pressed="${k === ui.format}" ${lock}>${label}</button>`).join('')}
   </div>
+  <div class="proof">
+    <div class="story-box ${feed ? 'feed' : ''}" style="background:${skyFill(THEMES[themeId()])}">${preview}</div>
+  </div>
+  <div class="palette" role="group" aria-label="여권과 배경 색상">
+    ${Object.entries(THEMES).map(([id, t]) => `<button data-act="story-theme" data-v="${id}" aria-pressed="${id === themeId()}" ${lock}><span style="background:${skyFill(t)};color:${t.night ? 'white' : t.ink}">${id === themeId() ? icon(P.check, 21, 'currentColor', 2.6) : ''}</span>${t.name}</button>`).join('')}
+  </div>
+  ${video && v?.kind === 'image' ? '<p class="hint">이 기기에서는 영상 대신 스토리 사진으로 저장돼요.</p>' : ''}
+  ${inApp() ? '<p class="hint">공유가 안 되면 오른쪽 위 메뉴에서 다른 브라우저로 열어 주세요.</p>' : ''}
+  <div class="share-buttons">
+    <button class="btn neutral" data-act="save-story" ${disabled}>${icon(P.download, 19)}저장</button>
+    <button class="btn primary" data-act="share-story" ${disabled}>${icon(P.insta, 21)}인스타 공유</button>
+  </div>
+  <button class="tag-copy" data-act="copy-tag">${icon(P.copy, 15)}${esc(CONFIG.hashtag)} 복사</button>
 </div>`;
 };
 
@@ -453,10 +469,14 @@ function render(keepScroll = false) {
   const key = location.hash;
   const fresh = key !== lastRoute;
   const y = window.scrollY;
-  if (key !== lastRoute) { if (r.name !== 'deco') ui.draft = null; if (r.name === 'share') prepareStory(); }
+  if (fresh) {
+    if (r.name !== 'deco') ui.draft = null;
+    if (r.name === 'share') { ui.theme = null; prepareStory(); }
+  }
   app.innerHTML = S[r.name](r.q);
   if (keepScroll && key === lastRoute) { app.firstElementChild.style.animation = 'none'; window.scrollTo(0, y); } else window.scrollTo(0, 0);
   lastRoute = key;
+  if (r.name === 'welcome') drawWelcome(app.querySelector('.flatlay canvas'));
   fitStages(app);
   document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
   if (fresh) track('view', { s: r.name });
@@ -466,29 +486,40 @@ function render(keepScroll = false) {
 const rerender = () => render(true);
 
 // ---------- story ----------
-// Makes the story video once per look of the passport (photo, info, decorations).
+// Cache one export. A late render must never replace the newly selected format.
 function storyKey() {
-  return JSON.stringify([state.pet, state.profile, state.deco, state.guardian, state.passportNo, (state.photo || '').length, state.sticker && state.sticker.for]);
+  return JSON.stringify([ui.format, ui.closed, themeId(), state.pet, state.profile, state.deco, state.issuedAt, state.passportNo, state.photo?.length, state.photo?.slice(-32), state.sticker?.for]);
 }
 async function prepareStory() {
   const key = storyKey();
   if (ui.story && ui.storyKey === key) return;
   if (ui.story && ui.story.url) URL.revokeObjectURL(ui.story.url);
-  ui.story = { busy: true }; ui.storyKey = key; ui.storyProgress = 0;
+  const job = ui.story = { busy: true }; ui.storyKey = key; ui.storyProgress = 0;
   const t0 = performance.now();
   try {
-    const r = await makeStoryVideo((p) => {
-      ui.storyProgress = p;
-      const pct = app.querySelector('[data-pct]'), bar = app.querySelector('[data-bar]');
-      if (pct) pct.textContent = `${Math.round(p * 100)}%`;
-      if (bar) bar.style.width = `${Math.round(p * 100)}%`;
-    });
-    if (ui.storyKey !== key) return;
+    const theme = themeId(), compact = ui.format === 'feed';
+    let r;
+    if (ui.format === 'video') {
+      r = await makeStoryVideo((p) => {
+        if (ui.story !== job) return;
+        ui.storyProgress = p;
+        const pct = app.querySelector('[data-pct]');
+        if (pct) pct.textContent = Math.round(p * 100) + '%';
+      }, theme);
+    } else {
+      const scene = await buildScene(theme, compact);
+      if (ui.story !== job) return;
+      const blob = await canvasBlob(await drawStory(scene, compact, ui.closed));
+      if (!blob) throw new Error('PNG export failed');
+      r = { blob, kind: 'image', ext: 'png' };
+    }
+    if (ui.story !== job) return;
     ui.story = { ...r, url: URL.createObjectURL(r.blob), busy: false };
     track('story_made', { kind: r.kind, ext: r.ext, ms: Math.round(performance.now() - t0), kb: Math.round(r.blob.size / 1024) });
   } catch (e) {
+    if (ui.story !== job) return;
     console.error(e); ui.story = null; ui.storyKey = '';
-    toast('영상을 만들지 못했어요. 다시 열어 주세요');
+    toast('공유 파일을 만들지 못했어요. 다시 시도해 주세요');
   }
   if (parse().name === 'share') rerender();
 }
@@ -497,6 +528,7 @@ function downloadBlob(blob, name) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 
 // ---------- photo ----------
@@ -709,12 +741,16 @@ const A = {
   },
 
   // share
+  'toggle-cover': () => { ui.closed = !ui.closed; prepareStory(); rerender(); },
+  'story-format': (el) => { ui.format = el.dataset.v; prepareStory(); rerender(); },
+  'story-theme': (el) => { ui.theme = el.dataset.v; prepareStory(); rerender(); },
+  'retry-story': () => { prepareStory(); rerender(); },
   'copy-tag': async () => { try { await navigator.clipboard.writeText(CONFIG.hashtag); toast('태그를 복사했어요'); } catch { toast(CONFIG.hashtag); } },
   'share-story': async () => {
     const v = ui.story;
     if (!v || v.busy) { toast('영상을 만들고 있어요. 잠시만요'); return; }
     const type = v.kind === 'video' ? `video/${v.ext}` : 'image/png';
-    const file = new File([v.blob], `tailport-${state.passportNo}.${v.ext}`, { type });
+    const file = new File([v.blob], `tailport-${state.passportNo}-${ui.format}.${v.ext}`, { type });
     // Copy the hashtag without awaiting first: iOS only opens the share sheet straight from the tap.
     const copyTag = () => { try { navigator.clipboard.writeText(CONFIG.hashtag).catch(() => {}); } catch { /* optional */ } };
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -732,15 +768,16 @@ const A = {
     copyTag();
     downloadBlob(v.blob, file.name);
     track('share', { kind: v.kind, via: 'download' }); stamp('share'); save();
-    if (isMobile()) {
-      toast('저장했어요. 인스타 스토리에서 방금 영상을 골라 주세요');
+    if (ui.format === 'feed') toast('저장했어요. 인스타 게시물에서 사진을 골라 주세요');
+    else if (isMobile()) {
+      toast('저장했어요. 인스타 스토리에서 방금 저장한 파일을 골라 주세요');
       setTimeout(() => { location.href = 'instagram://story-camera'; }, 900);
     } else toast('저장했어요. 휴대폰으로 옮겨 인스타 스토리에 올려 주세요');
   },
   'save-story': () => {
     const v = ui.story;
     if (!v || v.busy) return;
-    downloadBlob(v.blob, `tailport-${state.passportNo}.${v.ext}`);
+    downloadBlob(v.blob, `tailport-${state.passportNo}-${ui.format}.${v.ext}`);
     track('save_story', { kind: v.kind });
     toast(v.kind === 'video' ? '영상을 저장했어요' : '사진을 저장했어요');
   },
@@ -821,7 +858,7 @@ app.addEventListener('change', async (e) => {
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; if (parse().name === 'home') rerender(); });
 window.addEventListener('hashchange', () => { closeSheet(); render(); });
-window.addEventListener('resize', () => fitStages(app));
+
 
 // invite code from the link, e.g. https://…/tailport/?code=TAIL-SNS-0412
 const params = new URLSearchParams(location.search);
@@ -832,7 +869,7 @@ if (params.get('code')) {
 }
 
 if (!location.hash) location.replace(`#/${issued() ? 'home' : 'welcome'}`);
-document.fonts?.ready.then(() => fitStages(app));
+
 render();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
