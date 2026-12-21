@@ -53,14 +53,14 @@ export function decoratedCase(d = state.deco) {
   const c = item(d.case) || item('navy');
   let h = `<div style="position:absolute;inset:0">${c.art}</div>`;
   for (const it of ITEMS) {
-    if (it.kind !== 'sticker' || !d.stickers[it.id] || (it.id === 'bori' && d.look)) continue;
+    if (it.kind !== 'sticker' || !d.stickers[it.id] || (it.id === 'bori' && LOOKS[d.look] && state.sticker?.cut)) continue;
     const [x, y, r, width, height] = stickerBox(it.id, it.pos, d);
     const size = width ? `width:${width}px;height:${height}px;` : '';
     h += `<div data-piece="${it.id}" ${width ? 'data-fitted' : ''} style="position:absolute;left:${x}px;top:${y}px;${size}transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
   }
-  if (LOOKS[d.look] && state.photo) {
-    const [x, y, w] = portraitBox(d);
-    h += `<canvas class="look-on-book" data-look="${d.look}" width="500" height="550" style="left:${x}px;top:${y}px;width:${w}px" aria-label="${esc(petName())} · ${LOOKS[d.look]}"></canvas>`;
+  if (LOOKS[d.look] && state.sticker?.cut) {
+    const [x, y, w] = portraitBox();
+    h += `<canvas class="look-on-book" data-look="${d.look}" width="720" height="840" style="left:${x}px;top:${y}px;width:${w}px" aria-label="${esc(petName())} · ${LOOKS[d.look]}"></canvas>`;
   }
   return h;
 }

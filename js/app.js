@@ -152,9 +152,9 @@ function stickerRow() {
 
 // Builds the die-cut face sticker from the current photo (once per photo).
 const stickerJob = { busy: false };
-async function ensureSticker() {
+async function ensureSticker(force = false) {
   if (!state.photo || stickerJob.busy) return;
-  if (state.sticker && state.sticker.for === state.photo.length + ':' + state.photo.slice(-32)) return;
+  if (!force && state.sticker && state.sticker.for === state.photo.length + ':' + state.photo.slice(-32)) return;
   const photo = state.photo, key = photo.length + ':' + photo.slice(-32);
   stickerJob.busy = true;
   if (['photo', 'deco'].includes(parse().name)) rerender();
@@ -340,7 +340,8 @@ S.stamps = () => {
 function decoTile(it, d) {
   const on = it.kind === 'sticker' ? !!d.stickers[it.id] : (it.kind === 'case' ? d.case : d.charm) === it.id;
   let badge;
-  if (it.xmas) badge = '<span class="badge xmas">히든 · 무료</span>';
+  if (it.id === 'bori' && d.look && state.sticker?.cut) badge = '<span class="badge free">머리 스티커에 포함</span>';
+  else if (it.xmas) badge = '<span class="badge xmas">히든 · 무료</span>';
   else if (it.owned) badge = '<span class="badge own">보유</span>';
   else if (!it.price) badge = '<span class="badge free">무료</span>';
   else if (isTester()) badge = `<span class="was">${won(it.price)}</span><span class="badge tfree">무료</span>`;
@@ -352,7 +353,6 @@ function decoTile(it, d) {
 S.deco = () => {
   if (!ui.draft) {
     ui.draft = JSON.parse(JSON.stringify(state.deco));
-    ui.restoreFace = false;
   }
   const d = ui.draft, tab = ui.decoTab, tester = isTester();
   const kind = { c: 'case', h: 'charm', s: 'sticker' }[tab];
@@ -365,6 +365,7 @@ S.deco = () => {
   }
   const total = ITEMS.reduce((sum, it) => {
     const on = it.kind === 'sticker' ? !!d.stickers[it.id] : (it.kind === 'case' ? d.case : d.charm) === it.id;
+    if (it.id === 'bori' && d.look && state.sticker?.cut) return sum;
     return sum + (on ? priceOf(it) : 0);
   }, 0);
   const label = total ? `${won(total)}으로 장착하기` : tester ? '장착하기 · 테스터 무료' : '장착하기';
@@ -373,7 +374,7 @@ S.deco = () => {
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
   <div class="pv" style="background:${skyFill(THEMES[matchTheme(d.case)])}" aria-label="꾸민 여권 미리보기">${decoratedScene(d)}</div>
   <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('x', '크리스마스')}</div>
-  ${tab === 'x' ? lookPicker(d) : testerBanner()}
+  ${tab === 'x' ? lookPicker(d, stickerJob.busy) : testerBanner()}
   <div class="shop-grid" role="tabpanel">${grid}</div>
   ${tab === 's' ? '<p class="hint" style="margin:0">스티커는 여러 개 붙일 수 있어요. 한 번 더 누르면 떼어져요.</p>' : ''}
   <div class="sticky-bottom"><button class="btn primary" data-act="deco-save" data-total="${total}">${label}</button></div>
@@ -449,7 +450,7 @@ S.share = () => {
     <button class="btn primary" data-act="share-story" ${disabled}>${icon(P.insta, 21)}인스타 공유</button>
   </div>
   <div class="share-extras">
-  ${state.photo && LOOKS[state.deco.look] ? `<button class="tag-copy face-save" data-act="save-face">${icon(P.download, 15)}얼굴 스티커 저장</button>` : ''}
+  ${state.sticker?.cut && LOOKS[state.deco.look] ? `<button class="tag-copy face-save" data-act="save-face">${icon(P.download, 15)}얼굴 스티커 저장</button>` : ''}
   <button class="tag-copy" data-act="copy-tag">${icon(P.copy, 15)}${esc(CONFIG.hashtag)} 복사</button>
   </div>
 </div>`;
@@ -518,7 +519,10 @@ function render(keepScroll = false) {
   if (fresh) {
     if (r.name !== 'deco') ui.draft = null;
     if (r.name !== 'photo') photoJob.error = '';
-    if (r.name === 'share') { ui.theme = null; prepareStory(); }
+    if (r.name === 'share') {
+      ui.closed = !!state.deco.look || !!state.deco.stickers.bori;
+      ui.theme = null; prepareStory();
+    }
   }
   app.innerHTML = S[r.name](r.q);
   if (keepScroll && key === lastRoute) { app.firstElementChild.style.animation = 'none'; window.scrollTo(0, y); } else window.scrollTo(0, 0);
@@ -722,32 +726,29 @@ const A = {
 
   // decorating
   'deco-tab': (el) => { ui.decoTab = el.dataset.v; rerender(); },
+  'retry-cut': () => ensureSticker(true),
   'choose-look': (el) => {
     if (!state.photo) { toast('여권 사진을 먼저 넣어 주세요'); return; }
     const d = ui.draft, id = el.dataset.v;
     if (!LOOKS[id]) return;
-    if (d.look === id) {
-      delete d.look;
-      if (ui.restoreFace) d.stickers.bori = true;
-      ui.restoreFace = false;
-    } else {
-      if (d.stickers.bori) {
-        ui.restoreFace = true;
-        delete d.stickers.bori;
-        toast('얼굴 스티커를 크리스마스 사진으로 바꿨어요');
+    if (d.look === id) delete d.look;
+    else {
+      if (!state.sticker?.cut) {
+        toast(stickerJob.busy ? '얼굴 스티커를 만들고 있어요' : '먼저 사진 배경을 다시 지워 주세요');
+        return;
       }
       d.look = id;
-      d.crop ??= { zoom: 1.12, x: 0, y: 0 };
     }
+    delete d.crop;
+    delete d.hat;
     rerender();
   },
   'adjust-look': () => editLook(ui.draft, rerender).catch(() => toast('여권 사진을 확인해 주세요')),
   'deco-pick': (el) => {
     const it = ITEMS.find((x) => x.id === el.dataset.v), d = ui.draft;
-    if (it.id === 'bori') ui.restoreFace = false;
-    if (it.id === 'bori' && d.look) {
-      delete d.look;
-      toast('크리스마스 사진을 얼굴 스티커로 바꿨어요');
+    if (it.id === 'bori' && d.look && state.sticker?.cut) {
+      toast('크리스마스에서 머리 스티커를 떼면 얼굴만 따로 고를 수 있어요');
+      return;
     }
     if (it.kind === 'sticker') d.stickers[it.id] = !d.stickers[it.id];
     else d[it.kind] = it.id;
@@ -763,6 +764,7 @@ const A = {
     const total = +el.dataset.total;
     if (total) { track('paid_intent', { won: total }); paySheet(total); return; }
     state.deco = JSON.parse(JSON.stringify(ui.draft));
+    if (state.deco.look && !isFree(ITEMS.find(it => it.id === 'bori'))) delete state.deco.stickers.bori;
     const first = stamp('deco');
     track('deco_save', { c: state.deco.case, h: state.deco.charm, s: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]).join(',') });
     save(); ui.draft = null;
@@ -771,7 +773,6 @@ const A = {
   },
   'deco-free-only': () => {
     const d = ui.draft;
-    ui.restoreFace = false;
     for (const it of ITEMS) {
       if (isFree(it)) continue;
       if (it.kind === 'sticker') delete d.stickers[it.id];
@@ -936,6 +937,7 @@ app.addEventListener('change', async (e) => {
     if (location.hash !== route) return;
     state.photo = photo;
     delete state.deco.crop;
+    delete state.deco.hat;
     state.sticker = null;
     track('photo');
     ensureSticker();

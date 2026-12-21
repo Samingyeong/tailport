@@ -1,7 +1,6 @@
-// One 200 × 220 coordinate system for the editor, sticker PNG, passport and video.
 export const LOOKS = {
-  santa: '산타 모자', deer: '루돌프', shroom: '눈꽃 버섯',
-  parcel: '깜짝 선물', tree: '꼬마 트리', earmuffs: '딸기 귀마개',
+  santa: '산타 모자', deer: '루돌프 뿔', shroom: '눈꽃 버섯',
+  parcel: '벨벳 리본', tree: '꼬마 트리', earmuffs: '딸기 귀마개',
 };
 
 export function stickerBox(id, pos, d) {
@@ -13,11 +12,8 @@ export function stickerBox(id, pos, d) {
   return pos;
 }
 
-export function portraitBox(d) {
-  // Reserve a strip for the travel lettering even if it is added later.
-  if (d.stickers.merry) return [48, 76, 88];
-  if (d.case === 'navy' || d.case === 'jelly') return [38, 61, 82];
-  return [25, 49, 111];
+export function portraitBox() {
+  return [54, 35, 120, 140];
 }
 
 function makeCanvas(w, h) {
@@ -47,19 +43,10 @@ export function lettering(name) {
   return c;
 }
 
-export function photoPlacement(img, crop = {}) {
-  const zoom = Math.min(2.5, Math.max(1, crop.zoom || 1.12));
-  const k = 146 * zoom / Math.min(img.width, img.height);
-  const w = img.width * k, h = img.height * k;
-  const dx = (w - 146) / 2, dy = (h - 146) / 2;
-  const clip = (v, edge) => Math.max(-edge, Math.min(edge, v || 0));
-  return { w, h, x: clip(crop.x, dx), y: clip(crop.y, dy), zoom };
-}
-
 const WHITE = '#fff', cream = '#fff6da', cocoa = '#602e26';
 const star = 'M0 -11L3 -4L11 -3L5 2L7 10L0 6L-7 10L-5 2L-11 -3L-3 -4Z';
 
-export function drawLook(canvas, img, id, crop) {
+function drawArt(canvas, id) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save(); ctx.scale(canvas.width / 200, canvas.height / 220);
@@ -104,7 +91,6 @@ export function drawLook(canvas, img, id, crop) {
     ctx.restore();
   }
   const red = fade('#ff6251','#c61034',15,80);
-  const gold = fade('#ffed8e','#eb9533',0,85);
   if (id === 'deer') {
     for (const side of [-1,1]) {
       ctx.save(); ctx.translate(100,0); ctx.scale(side,1);
@@ -120,26 +106,6 @@ export function drawLook(canvas, img, id, crop) {
     path('M23 128C9 3 191 3 177 128',null,'#aa3157',17);
     path('M23 128C9 3 191 3 177 128',null,'#ff89ac',12);
   }
-  if (id === 'parcel') {
-    path('M13 55L187 48L193 202L16 211Z',fade('#ef414d','#a71034',50,210),WHITE,9);
-    for (let j=0;j<7;j++) for(let i=0;i<8;i++) {
-      const x=23+i*22, y=66+j*22;
-      if((i+j)%2) oval(x,y,2,2,cream); else sparkle(x,y,.45);
-    }
-    path('M87 52L104 51L109 206L92 207Z M14 115L190 109L191 124L15 129Z',gold);
-    const tear = new Path2D();
-    for(let i=0;i<44;i++) {
-      const a=i*Math.PI/22, r=i%2?76:85;
-      tear.lineTo(100+Math.cos(a)*r,130+Math.sin(a)*r*.94);
-    }
-    tear.closePath(); ctx.fillStyle=cream; ctx.fill(tear);
-  }
-  oval(100,130,76,76,WHITE);
-  const fit = photoPlacement(img, crop);
-  ctx.save(); ctx.beginPath(); ctx.arc(100,130,72,0,2*Math.PI); ctx.clip();
-  ctx.drawImage(img,100-fit.w/2+fit.x,130-fit.h/2+fit.y,fit.w,fit.h);
-  ctx.restore();
-
   if (id === 'santa') {
     ctx.save();ctx.translate(99,75);ctx.rotate(-.11);ctx.translate(-99,-75);
     path('M37 79Q45 13 101 12Q141 3 174 59L154 69L132 51L162 86Z',red,WHITE,9);
@@ -154,15 +120,14 @@ export function drawLook(canvas, img, id, crop) {
     path('M46 79Q98 42 151 79',null,WHITE,16);
     path('M46 79Q98 42 151 79',null,'#13805d',10);
     oval(93,59,7,7,'#e62842');oval(105,62,6,6,'#c21b31');oval(91,57,2,2,WHITE);
-    bow(100,190,.8);
   }
   if (id === 'shroom') {
     path('M14 82C-6 56 41 9 96 9C151 5 205 60 185 82Q167 99 153 87Q99 62 50 86Q31 100 14 82Z',red,WHITE,9);
     path('M18 80Q96 38 181 78Q169 100 145 86Q104 68 52 88Q28 97 18 80Z',fade('#ffd498',cream,60,88));
     for (const [x,y,r] of [[34,60,9],[60,37,12],[101,47,10],[135,30,10],[162,56,13],[82,18,5]]) oval(x,y,r,r*.83,cream);
-    sparkle(130,57,.85);bow(100,190,.7);
+    sparkle(130,57,.85);
   }
-  if (id === 'parcel') bow(100,41,1.22);
+  if (id === 'parcel') bow(100,50,1.75);
   if (id === 'tree') {
     path('M100 18L143 51L131 53L167 83Q100 66 33 83L68 53L56 51Z','#116644',WHITE,9);
     path('M100 18L144 51Q118 60 57 51Z','#16a46b');
@@ -182,8 +147,94 @@ export function drawLook(canvas, img, id, crop) {
   ctx.restore();
 }
 
-export function portrait(img, d, width = 600) {
-  const c = makeCanvas(width, Math.round(width * 1.1));
-  drawLook(c, img, d.look, d.crop);
-  return c;
+// Cache only the six transparent accessories. Pet images stay separate.
+const hats = new Map();
+function trim(c, pad = 0) {
+  const w = c.width, h = c.height;
+  const data = c.getContext('2d').getImageData(0,0,w,h).data;
+  let l = w, r = -1, t = h, b = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (data[(y*w+x)*4+3] < 2) continue;
+    l = Math.min(l,x); r = Math.max(r,x);
+    t = Math.min(t,y); b = Math.max(b,y);
+  }
+  if (r < l) return c;
+  const out = makeCanvas(r-l+1+2*pad,b-t+1+2*pad);
+  out.getContext('2d').drawImage(c,pad-l,pad-t);
+  return out;
+}
+
+function accessory(id) {
+  if (!hats.has(id)) {
+    const c = makeCanvas(600,660);
+    drawArt(c,id);
+    hats.set(id,trim(c,2));
+  }
+  return hats.get(id);
+}
+
+export function drawThumb(canvas,id) {
+  const hat = accessory(id), w = canvas.width, h = canvas.height;
+  const k = Math.min(.92*w/hat.width,.85*h/hat.height);
+  const x = hat.width*k, y = hat.height*k;
+  canvas.getContext('2d').drawImage(hat,(w-x)/2,(h-y)/2,x,y);
+}
+
+// Estimate the crown from the middle of the cutout so tall ears don't
+// lift a cap off the forehead. The saved pose always takes precedence.
+function crown(img) {
+  const ctx = makeCanvas(50,100).getContext('2d');
+  ctx.drawImage(img,0,0,50,100);
+  const pixels = ctx.getImageData(20,0,11,24).data;
+  const tops = [];
+  for (let x=0; x<11; x++) {
+    let y=0;
+    while (y<24 && pixels[(y*11+x)*4+3]<128) y++;
+    tops.push(y);
+  }
+  return tops.sort((a,b)=>a-b)[5]/100;
+}
+
+// Editor and exports share a 240 × 280 stage. The pet stays at the same
+// position, size and angle as the plain 64 × 80 face sticker on the cover.
+export function placement(img, id, ratio, pose = {}, top = 0) {
+  const k = Math.min(128/img.width,160/img.height);
+  const pw = img.width*k, ph = img.height*k;
+  const clamp = (v,lo,hi) => Math.min(hi,Math.max(lo,v));
+  const scale = clamp(pose.scale ?? 1,.35,1.8);
+  const angle = clamp(pose.angle ?? 0,-70,70);
+  const rad = angle*Math.PI/180;
+  const a = Math.abs(Math.cos(rad)), b = Math.abs(Math.sin(rad));
+  const [size, depth, offset] = {
+    santa:[.76,.19,.06], deer:[1.04,.26,.06], tree:[.68,.14,.06],
+    parcel:[.52,.25,-.12], shroom:[.96,.20,.06], earmuffs:[.95,.41,.04],
+  }[id];
+  const w = Math.min(size*pw*scale,232/(a+b*ratio),272/(b+a*ratio));
+  const h = w*ratio, rx = (a*w+b*h)/2, ry = (b*w+a*h)/2;
+  const x = clamp(pose.x ?? 120+pw*offset,rx+4,236-rx);
+  const inset = id === 'parcel' ? 0 : top*ph;
+  const y = clamp(pose.y ?? 188-ph/2+inset+Math.min(ph,pw)*depth-h/2,ry+4,276-ry);
+  return {x,y,scale,angle,rad,w,h,pw,ph};
+}
+
+export function drawLook(canvas,img,id,pose) {
+  const hat = accessory(id), ctx = canvas.getContext('2d');
+  const p = placement(img,id,hat.height/hat.width,pose,pose?.y == null ? crown(img) : 0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save(); ctx.scale(canvas.width/240,canvas.height/280);
+  ctx.save(); ctx.translate(120,188); ctx.rotate(Math.PI/30);
+  ctx.drawImage(img,-p.pw/2,-p.ph/2,p.pw,p.ph);
+  ctx.restore();
+  ctx.translate(p.x,p.y); ctx.rotate(p.rad);
+  ctx.shadowColor = '#40231645'; ctx.shadowBlur = canvas.width/90;
+  ctx.shadowOffsetY = canvas.width/160;
+  ctx.drawImage(hat,-p.w/2,-p.h/2,p.w,p.h);
+  ctx.restore();
+  return {x:p.x,y:p.y,scale:p.scale,angle:p.angle};
+}
+
+export function portrait(img, d, standalone = false) {
+  const c = standalone ? makeCanvas(1440,1680) : makeCanvas(720,840);
+  drawLook(c, img, d.look, d.hat);
+  return standalone ? trim(c,16) : c;
 }

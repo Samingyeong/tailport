@@ -204,10 +204,7 @@ async function dataPage(t) {
   ctx.save(); rr(ctx, x, y, w, h, 10); ctx.clip();
   ctx.fillStyle = t.paper; ctx.fillRect(x, y, w, h);
   const img = state.photo && await loadImg(state.photo).catch(() => null);
-  if (img && LOOKS[state.deco.look]) {
-    const badge = portrait(img, state.deco);
-    ctx.drawImage(badge, x + 2, y + (h - 293) / 2, 266, 293);
-  } else if (img) {
+  if (img) {
     const r = Math.max(w / img.width, h / img.height);
     ctx.drawImage(img, x + (w - img.width * r) / 2, y + (h - img.height * r) / 2, img.width * r, img.height * r);
   } else paw(ctx, x + w / 2, y + h / 2, 6, t.mid);
@@ -340,7 +337,7 @@ async function svgImage(svg) {
 async function stickers(ctx, S) {
   for (const it of ITEMS) {
     if (it.kind !== 'sticker' || !state.deco.stickers[it.id]) continue;
-    if (it.id === 'bori' && state.deco.look) continue;
+    if (it.id === 'bori' && LOOKS[state.deco.look] && state.sticker?.cut) continue;
     const [x, y, r, width, height] = stickerBox(it.id, it.pos, state.deco);
     let piece = null, pw = 0, ph = 0, ox = 0, oy = 0;
     try {
@@ -394,12 +391,12 @@ async function coverPortrait() {
   ctx.setLineDash([1.2,1]); ctx.strokeStyle = '#fff6cb85'; ctx.lineWidth = .5;
   rr(ctx, 12, 4, 134, 204, 6); ctx.stroke(); ctx.restore();
   await stickers(ctx, Math.max(sx, sy));
-  if (LOOKS[state.deco.look] && state.photo) {
-    const img = await loadImg(state.photo).catch(() => null);
+  if (LOOKS[state.deco.look] && state.sticker?.cut) {
+    const img = await loadImg(state.sticker.src).catch(() => null);
     if (img) {
-      const [x, y, width] = portraitBox(state.deco);
+      const [x, y, width, height] = portraitBox();
       ctx.save(); ctx.shadowColor = '#1c191c55'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
-      ctx.drawImage(portrait(img, state.deco), x, y, width, width * 1.1);
+      ctx.drawImage(portrait(img, state.deco), x, y, width, height);
       ctx.restore();
     }
   }
