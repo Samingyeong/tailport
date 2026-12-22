@@ -26,6 +26,7 @@ const fresh = () => ({
   deco: { case: 'navy', charm: 'none', stickers: {}, bought: {} },
   tester: null,
   stamps: {},
+  inspection: null,
   survey: null,
   installHintClosed: false,
   events: [],

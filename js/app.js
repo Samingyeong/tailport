@@ -1,3 +1,5 @@
+import { caseNumber, credentials } from './cases.js';
+import { welcome, gatePage, gateBanner, enterGate, gateActions, paintReport } from './gate.js';
 // Tailport PWA: router, screens and actions.
 import { LOOKS } from './festive.js';
 import { lookPicker, paintDecorations, editLook, facePng } from './look-editor.js';
@@ -8,13 +10,13 @@ import {
 } from './store.js';
 import { ITEMS } from './art.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
 import { birthFromParts } from './birth.js';
 import { readPhoto } from './photo.js';
 import { makeSticker, warmUp } from './cutout.js';
 import { THEMES, matchTheme, skyFill } from './themes.js';
-import { buildScene, drawStory, canvasBlob, drawWelcome } from './story.js';
+import { buildScene, drawStory, canvasBlob } from './story.js';
 import { makeStoryVideo } from './video.js';
 
 const app = document.getElementById('app');
@@ -35,31 +37,8 @@ const ui = { decoTab: 'c', draft: null, codeInput: '', codeErr: '', codeOk: fals
 // ---------- screens ----------
 const S = {};
 
-S.welcome = () => {
-  const code = state.pendingCode;
-  return `<div class="scr white welcome">
-  <header class="topbar"><span class="wordmark">Tailport</span><span></span></header>
-  <div class="flatlay" aria-hidden="true">
-    <canvas width="900" height="616"></canvas>
-    <div class="souvenirs">
-      ${coverBox(154, 225)}
-      <div class="entry">TAILPORT<strong>첫 여권</strong>FIRST TRIP</div>
-      <div class="ticket"><b>TPT • BOARDING PASS</b>
-        <div><img src="sample-pet.jpg" alt=""><span><strong>보리</strong><br>BORI · 220412<i></i></span></div>
-      </div>
-    </div>
-  </div>
-  <div style="display:grid;gap:10px;padding-top:6px">
-    <h1>우리 아이 첫 여권,<br>같이 만들어요</h1>
-    <p class="sub">사진 한 장에 이름과 특기를 담아요. 완성한 여권은 인스타 사진이나 영상으로 공유할 수 있어요.</p>
-  </div>
-  ${code ? `<div class="banner"><span class="b-ic">${SPARK_FILL}</span><div style="flex:1;min-width:0"><div class="b-t">테스터 초대 코드가 있어요</div><div class="b-s">${esc(code)} · 여권을 만들면 프리미엄 꾸미기가 열려요</div></div></div>` : ''}
-  <div class="bottom">
-    <a class="btn primary" href="#/pet">여권 만들기 시작</a>
-    <p class="hint" style="text-align:center;margin:6px 0 0">가입 없이 시작해요. 정보는 이 휴대폰에만 저장돼요.</p>
-  </div>
-</div>`;
-};
+S.welcome = welcome;
+S.gate = () => gatePage(photoJob);
 
 // Store the precision the guardian chose: YYYY, YYYY-MM, YYYY-MM-DD or empty.
 function birthFields(value) {
@@ -98,7 +77,7 @@ S.pet = (q) => {
   const p = state.pet, edit = q.edit;
   return `<div class="scr">
   ${edit ? topbar({ back: '#/data', title: '기본 정보 고치기' }) : `<header class="topbar"><a class="icon-btn" href="#/welcome" aria-label="뒤로">${icon(P.back)}</a>${progress(1)}${stepLabel(1)}</header>`}
-  ${edit ? '' : '<h1>어떤 친구의 여권을<br>만들까요?</h1>'}
+  ${edit ? '' : '<h1>탑승객 이름이<br>어떻게 되시죠?</h1>'}
   <div style="display:flex;gap:10px">
     <button class="choice" data-act="species" data-v="dog" aria-pressed="${p.species === 'dog'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${PAW}</svg>강아지</button>
     <button class="choice" data-act="species" data-v="cat" aria-pressed="${p.species === 'cat'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${PAW}</svg>고양이</button>
@@ -123,7 +102,7 @@ S.photo = (q) => {
   const has = !!state.photo, edit = q.edit, name = esc(petName());
   return `<div class="scr">
   ${edit ? topbar({ back: '#/data', title: '여권 사진 바꾸기' }) : `<header class="topbar"><a class="icon-btn" href="#/pet" aria-label="뒤로">${icon(P.back)}</a>${progress(2)}${stepLabel(2)}</header>`}
-  <h1>${name} 얼굴이 잘 보이는<br>사진을 골라 주세요</h1>
+  <h1>${name} 승객의 증명사진을<br>보여 주세요</h1>
   <div class="photo-frame">${has ? `<img src="${state.photo}" alt="${name} 여권 사진">` : `<span class="guide"></span><span style="color:#B0B8C1;display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600">${icon(P.camera, 36, '#B0B8C1')}사진을 넣어 주세요</span>`}</div>
   <div class="photo-note" role="status">${photoJob.status ? `<span class="spin"></span>${photoJob.status}` : photoJob.error ? `<span class="err">${photoJob.error}</span>` : 'JPG · PNG · HEIC · HEIF 사진을 사용할 수 있어요.'}</div>
   ${has ? stickerRow() : ''}
@@ -184,12 +163,18 @@ const previewCard = () => {
 
 S.profile = (q) => {
   const pr = state.profile, edit = q.edit, name = petName();
-  const chips = (key, list) => list.map((x) => `<button class="chip" data-act="pick" data-key="${key}" data-v="${esc(x)}" aria-pressed="${pr[key] === x}">${esc(x)}</button>`).join('');
+  const suggestions = credentials[caseNumber(state.inspection)];
+  const chips = (key, list) => {
+    const suggested = suggestions?.[key === 'job' ? 0 : 1];
+    const options = suggested ? [suggested, ...list] : list;
+    return options.map((x) => `<button class="chip${x === suggested ? ' suggested' : ''}" data-act="pick" data-key="${key}" data-v="${esc(x)}" aria-pressed="${pr[key] === x}">${x === suggested ? '★ ' : ''}${esc(x)}</button>`).join('');
+  };
   const swatches = coatList().map((c, i) => `<button data-act="coat" data-v="${i}" aria-pressed="${pr.coat === i}" aria-label="${esc(c.name)}" style="border:0;background:none;padding:0;display:grid;justify-items:center;gap:6px;width:56px;flex:none;font-size:12px;font-weight:600;color:${pr.coat === i ? 'var(--green)' : 'var(--ink3)'}"><span style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,${c.a} 50%,${c.b} 50%);box-shadow:${pr.coat === i ? '0 0 0 2px #fff,0 0 0 4px var(--green)' : 'inset 0 0 0 1px rgba(0,0,0,.12)'}"></span><span style="white-space:nowrap">${esc(c.name)}</span></button>`).join('');
   return `<div class="scr">
   ${edit ? topbar({ back: '#/data', title: '소개 고치기' }) : `<header class="topbar"><a class="icon-btn" href="#/photo" aria-label="뒤로">${icon(P.back)}</a>${progress(3)}${stepLabel(3)}</header>`}
-  ${edit ? '' : `<h1>${esc(name)}${josa(name, '은', '는')} 어떤 친구인가요?</h1>`}
+  ${edit ? '' : `<h1>${esc(name)}${josa(name, '은', '는')} 무슨 일을 하나요?</h1>`}
   ${previewCard()}
+  ${suggestions ? '<small class="suggest-note">★ 김냥철이 심사 결과에 맞는 직업과 특기를 골랐어요.</small>' : ''}
   <label class="field"><span class="label">별명</span><input class="input" data-bind="profile.nick" data-pv-key="nick" value="${esc(pr.nick)}" placeholder="예: ${esc(name)}떡, 털뭉치" maxlength="10" autocomplete="off"></label>
   <div class="field"><span class="label">털 색</span>
     <div class="chips scroll" style="gap:6px">${swatches}<button data-act="add-coat" aria-label="색 추가하기" style="border:0;background:none;padding:0;display:grid;justify-items:center;gap:6px;width:56px;flex:none;font-size:12px;font-weight:600;color:var(--ink3)"><span style="width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #C5CCD3;display:grid;place-items:center">${icon(P.plus, 20, '#8B95A1')}</span>색 추가</button></div>
@@ -209,7 +194,7 @@ S.care = (q) => {
   const meds = c.meds.map((m, i) => `<div style="display:flex;align-items:center;gap:10px;background:#F9FAFB;border-radius:12px;padding:10px 12px"><span style="flex:1;font-size:15px;font-weight:600">${esc(m.name)}<span class="muted" style="font-weight:500"> · ${esc(m.time)}</span></span><button class="icon-btn" style="margin:-8px" data-act="del-med" data-v="${i}" aria-label="${esc(m.name)} 지우기">${icon(P.close, 18, '#8B95A1')}</button></div>`).join('');
   return `<div class="scr">
   ${edit ? topbar({ back: '#/data', title: '돌봄 정보 고치기' }) : `<header class="topbar"><a class="icon-btn" href="#/profile" aria-label="뒤로">${icon(P.back)}</a>${progress(4)}${stepLabel(4)}</header>`}
-  ${edit ? '' : '<div style="display:grid;gap:8px"><h1>꼭 알아야 할 것부터<br>알려 주세요</h1><p class="sub">나머지는 나중에 천천히 채워도 돼요.</p></div>'}
+  ${edit ? '' : '<div style="display:grid;gap:8px"><h1>마지막으로,<br>돌봄 정보를 확인할게요</h1><p class="sub">여기 적은 정보는 공유 사진에 나오지 않아요.</p></div>'}
   <section class="card" style="display:grid;gap:12px"><h2 style="font-size:18px">알레르기가 있나요?</h2>
     <div class="chips">${ALLERGIES.map((a) => `<button class="chip" data-act="allergy" data-v="${a}" aria-pressed="${c.allergies.includes(a)}">${a}</button>`).join('')}</div>
     <input class="input" data-bind="care.allergyOther" value="${esc(c.allergyOther)}" placeholder="그 밖에 있다면 적어 주세요" maxlength="30">
@@ -233,6 +218,7 @@ S.issued = () => `<div class="scr">
   ${openingStage()}
   <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${esc(CONFIG.hashtag)}</span>
     <button class="chip" style="height:40px;background:#fff" data-act="replay">${icon(P.replay, 18)}다시 열어 보기</button></div>
+  ${gateBanner()}
   <div class="bottom">
     <a class="btn primary" href="#/share">${icon(P.insta, 20)}인스타에 자랑하기</a>
     <a class="btn text" href="#/home">여권 보러 갈게요</a>
@@ -262,6 +248,7 @@ S.home = () => {
   const surveyDone = !!state.survey;
   return `<div class="scr">
   <header class="topbar"><span class="wordmark">Tailport</span><a class="icon-btn" style="margin:0 -12px 0 0" href="#/data" aria-label="정보면 보기">${icon(P.doc)}</a></header>
+  ${gateBanner()}
   <h1 class="home-title">${esc(petName())}의 여권</h1>
   ${openingStage()}
   <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${fmtDate(state.issuedAt)} 발급 · 도장 ${n}개</span>
@@ -519,6 +506,7 @@ function render(keepScroll = false) {
   if (fresh) {
     if (r.name !== 'deco') ui.draft = null;
     if (r.name !== 'photo') photoJob.error = '';
+    if (r.name === 'gate') enterGate(r.q.new === '1');
     if (r.name === 'share') {
       ui.closed = !!state.deco.look || !!state.deco.stickers.bori;
       ui.theme = null; prepareStory();
@@ -527,10 +515,11 @@ function render(keepScroll = false) {
   app.innerHTML = S[r.name](r.q);
   if (keepScroll && key === lastRoute) { app.firstElementChild.style.animation = 'none'; window.scrollTo(0, y); } else window.scrollTo(0, 0);
   lastRoute = key;
-  if (r.name === 'welcome') drawWelcome(app.querySelector('.flatlay canvas'));
+  app.dataset.page = r.name;
+  if (r.name === 'gate') paintReport(app);
   fitStages(app);
   if (r.name === 'deco' || r.name === 'unlock') paintDecorations(app, ui.draft || state.deco);
-  document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
+  document.title = `Tailport · ${({ gate: '출국 심사소', welcome: '반려동물 여권', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
   if (fresh) track('view', { s: r.name });
   if (fresh && r.name === 'photo') warmUp();
   if (fresh && state.photo && !stickerJob.busy && ['photo', 'deco', 'home', 'unlock'].includes(r.name)) ensureSticker();
@@ -667,6 +656,7 @@ const setPath = (path, v) => { const ks = path.split('.'); let o = state; while 
 const getPath = (path) => path.split('.').reduce((o, k) => o[k], state);
 
 const A = {
+  ...gateActions(() => render(), downloadBlob),
   species: (el) => { state.pet.species = el.dataset.v; save(); rerender(); },
   sex: (el) => { state.pet.sex = el.dataset.v; save(); rerender(); },
   neut: () => { state.pet.neut = !state.pet.neut; save(); rerender(); },
@@ -720,7 +710,7 @@ const A = {
   'sheet-close-nav': () => closeSheet(),
   'edit-menu': () => editMenu(),
   reset: () => resetSheet(),
-  'reset-yes': () => { reset(); closeSheet(); ui.draft = null; ui.answers = {}; ui.surveyStep = 1; go('#/welcome'); },
+  'reset-yes': () => { reset(); state.inspection = null; closeSheet(); ui.draft = null; ui.answers = {}; ui.surveyStep = 1; go('#/welcome'); },
   'close-install': () => { state.installHintClosed = true; save(); rerender(); },
   install: async () => { if (!deferredInstall) return; deferredInstall.prompt(); const r = await deferredInstall.userChoice; track('install', { r: r.outcome }); deferredInstall = null; rerender(); },
 
@@ -947,7 +937,7 @@ app.addEventListener('change', async (e) => {
       : '사진을 열지 못했어요. 다른 사진으로 다시 시도해 주세요.';
   } finally {
     photoJob.status = '';
-    if (parse().name === 'photo') rerender();
+    if (['photo','gate'].includes(parse().name)) rerender();
   }
 });
 

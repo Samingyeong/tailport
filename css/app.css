@@ -183,22 +183,6 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .tile:last-child .ic { color: white; background: #ffffff26; }
 .tile, .row-link, .card { box-shadow: 0 2px 3px #142c4a05, 0 0 0 1px #152f4b08; }
 .btn.primary { box-shadow: 0 5px 13px #134b4521; }
-.welcome .topbar { justify-content: center; height: 58px; }
-.welcome h1 { color: var(--navy); font-size: 30px; line-height: 1.22; }
-.welcome .sub { max-width: 24em; }
-.flatlay { position: relative; isolation: isolate; display: grid; place-items: center; height: clamp(310px, 44dvh, 420px); flex: none; border-radius: 26px; overflow: hidden; margin: -3px -5px 8px; background: linear-gradient(#a1cdec, #fff1d4); }
-.flatlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
-.souvenirs { position: relative; width: 320px; height: 290px; }
-.souvenirs > [role=img] { position: absolute !important; left: 133px; top: 26px; transform: rotate(10deg); box-shadow: inset 0 0 0 2px #ffffff17, 0 2px 2px #10213d55, 0 13px 22px #13244250; }
-.ticket { position: absolute; left: 17px; bottom: 19px; transform: rotate(-9deg); background: #fff9e9; color: var(--navy); width: 197px; border-radius: 10px; box-shadow: 0 9px 15px #0c213845; overflow: hidden; }
-.ticket b { display: block; background: #24538a; color: white; padding: 6px 10px; font: 500 10px 'IBM Plex Mono',monospace; letter-spacing: .16em; }
-.ticket div { display: flex; gap: 10px; padding: 10px; font: 500 11px 'IBM Plex Mono',monospace; align-items: center; }
-.ticket img { width: 61px; border-radius: 4px; }
-.ticket strong { font: 23px var(--jua); }
-.ticket i { display: block; width: 89px; height: 15px; margin-top: 8px; background: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 6px,currentColor 6px 10px,transparent 10px 13px); }
-.entry { position: absolute; top: 19px; left: 24px; width: 90px; height: 90px; background: #fff9e9; color: #bb3d35; border-radius: 50%; border: 5px double currentColor; outline: 4px solid #fff9e9; transform: rotate(-14deg); display: grid; align-content: center; text-align: center; font: 700 10px var(--sans); letter-spacing: .1em; }
-.entry strong { font: 18px/1.4 var(--jua); }
-@media(max-width: 360px) { .souvenirs { transform: scale(.88); } }
 .studio { gap: 12px; padding-bottom: calc(12px + var(--safe-b)); background: #fcfcfb; }
 .studio .seg { background: #e9eef2; padding: 4px; border-radius: 14px; }
 .studio .seg button { color: var(--ink3); font-size: 14px; }
