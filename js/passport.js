@@ -1,13 +1,10 @@
-import { stickerBox, coverLayers, LOOKS } from './festive.js';
 // Passport pieces: the cover, the opening animation, and the decorated case.
-import { state, petName, fmtBirth, coatName, romanize } from './store.js';
-import { THEMES, matchTheme, skyFill } from './themes.js';
-import { buildScene, drawFrame, DURATION } from './story.js';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=11';
 import { ITEMS, PREVIEW } from './art.js';
 import { esc, PAW } from './ui.js';
 
 export const NAVY = '#1E2C5A', FOIL = '#CDBB86';
-
+const MONO = "'IBM Plex Mono', ui-monospace, monospace";
 const NO_PHOTO = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100"><rect width="80" height="100" fill="#E5ECF2"/><g transform="translate(22 30) scale(1.5)" fill="#9DB7CC">${PAW}</g></svg>`);
 
 export const photoSrc = () => state.photo || NO_PHOTO;
@@ -15,12 +12,15 @@ const item = (id) => ITEMS.find((x) => x.id === id);
 export const stickerSrc = () => (state.sticker && state.sticker.src) || photoSrc();
 
 // The pet's own name goes into the lettering and the face sticker ("보리" was the canvas sample).
+const LETTER = '보리 여행 중';
+const letterText = () => `${petName()} 여행 중`;
 function personalize(it, html, thumb) {
   if (it.id === 'bori') {
-    return `<img src="${stickerSrc()}" alt="" style="width:${thumb ? 50 : 64}px;height:${thumb ? 66 : 80}px;object-fit:contain;display:block">`;
+    return `<img src="${stickerSrc()}" alt="" style="width:${thumb ? 50 : 64}px;max-height:${thumb ? 66 : 80}px;height:auto;object-fit:contain;display:block">`;
   }
   if (it.id === 'letter') {
-    return `<canvas class="deco-letter" data-letter width="804" height="162" role="img" aria-label="${esc(petName())} 여행 중"></canvas>`;
+    const t = letterText(), k = Math.min(1, LETTER.length / t.length);
+    return html.replace(LETTER, esc(t)).replace(/font-size: (\d+(?:\.\d+)?)px/, (m, n) => `font-size: ${Math.round(n * k * 10) / 10}px`);
   }
   return html.replaceAll('__PHOTO__', photoSrc());
 }
@@ -29,7 +29,7 @@ export const itemThumb = (it) => personalize(it, it.thumb, true);
 export const itemName = (it) => (it.id === 'bori' ? `${petName()} 얼굴` : it.id === 'letter' ? `${petName()} 여행 중 레터링` : it.name);
 export const itemShort = (it) => (it.id === 'bori' ? `${petName()} 얼굴` : it.short);
 // The face sticker already has its white border baked in, so it only gets a soft shadow.
-const dieOf = (it) => (['letter', 'bori'].includes(it.id) ? 'filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.22));' : it.die);
+const dieOf = (it) => (it.id === 'bori' ? 'filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.22));' : it.die);
 
 // Base cover art, designed at 226 x 330 and scaled to w.
 export function coverInner(w) {
@@ -52,15 +52,10 @@ export function coverBox(w, h, extra = '') {
 export function decoratedCase(d = state.deco) {
   const c = item(d.case) || item('navy');
   let h = `<div style="position:absolute;inset:0">${c.art}</div>`;
-  const dressed = LOOKS[d.look] && state.sticker?.cut;
-  for (const it of coverLayers(ITEMS, d, dressed)) {
-    if (it.id === 'bori' && dressed) {
-      h += `<canvas class="look-on-book" data-look="${d.look}" width="720" height="840" aria-label="${esc(petName())} · ${LOOKS[d.look]}"></canvas>`;
-      continue;
-    }
-    const [x, y, r, width, height] = stickerBox(it.id, it.pos, d);
-    const size = width ? `width:${width}px;height:${height}px;` : '';
-    h += `<div data-piece="${it.id}" ${width ? 'data-fitted' : ''} style="position:absolute;left:${x}px;top:${y}px;${size}transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
+  for (const it of ITEMS) {
+    if (it.kind !== 'sticker' || !d.stickers[it.id]) continue;
+    const [x, y, r] = it.pos;
+    h += `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
   }
   return h;
 }
@@ -71,11 +66,23 @@ export function charmArt(d = state.deco) {
 }
 
 // Closed decorated passport inside a box of `boxW` x `boxH` (case centred).
-export function decoratedScene(d = state.deco) {
-  const boxH = 278;
-  const offset = PREVIEW.cx + PREVIEW.cw / 2 + (d.charm && d.charm !== 'none' ? 12 : 0);
-  return `<div style="position:absolute;left:calc(50% - ${offset}px);top:${Math.round((boxH - PREVIEW.ch) / 2) - PREVIEW.cy}px;width:${PREVIEW.cx * 2 + PREVIEW.cw}px;height:${boxH}px">
+export function decoratedScene(boxW = 350, boxH = 234, d = state.deco) {
+  const left = Math.round((boxW - PREVIEW.cw) / 2) - 12;
+  return `<div style="position:absolute;left:${left - PREVIEW.cx}px;top:${Math.round((boxH - PREVIEW.ch) / 2) - PREVIEW.cy}px;width:${PREVIEW.cx * 2 + PREVIEW.cw}px;height:${boxH}px">
       <div style="position:absolute;left:${PREVIEW.cx}px;top:${PREVIEW.cy}px;width:${PREVIEW.cw}px;height:${PREVIEW.ch}px">${decoratedCase(d)}</div>${charmArt(d)}</div>`;
+}
+
+const hasDeco = () => state.deco.case !== 'navy' || Object.values(state.deco.stickers).some(Boolean);
+
+// ---------- opening animation ----------
+const W = 330, H = 226;
+const field = (ko, en, value) => `<div style="display:grid;gap:1px;min-width:0">
+  <span style="font-family:${MONO};font-size:11px;line-height:13px;font-weight:500;letter-spacing:.06em;color:#2F5F8A">${ko} <span>${en}</span></span>
+  <span style="font-size:13px;line-height:17px;font-weight:600;color:#191F28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${value}</span></div>`;
+
+function pawRow() {
+  return [-20, 15, -10, 20, -15, 10, -20, 15, -10, 20, -15, 10, -20, 15]
+    .map((r) => `<svg width="13" height="13" viewBox="0 0 24 24" fill="#9DB7CC" style="transform:rotate(${r}deg)">${PAW}</svg>`).join('');
 }
 
 export function mrz() {
@@ -83,42 +90,79 @@ export function mrz() {
   return esc(`P<TPT${name}<<${state.passportNo || ''}`.padEnd(32, '<'));
 }
 
-// The same booklet and animation as the exported story, cropped to the feed ratio.
-export function openingStage() {
-  const t = THEMES[matchTheme(state.deco.case)];
-  const label = [petName() + '의 여권', fmtBirth(state.pet.birth), state.profile.nick, coatName(), state.profile.job, state.profile.skill, state.passportNo].filter(Boolean).join(', ');
-  return `<canvas class="book" width="864" height="1080" style="background:${skyFill(t)}" role="img" aria-label="${esc(label)}"></canvas>`;
+function dataPage() {
+  const p = state.pet, pr = state.profile, name = esc(petName());
+  const label = `${name} 여권 정보면`;
+  return `<div role="img" aria-label="${label}" style="position:absolute;left:0;top:${H}px;width:${W}px;height:${H}px;border-radius:0 0 12px 12px;overflow:hidden;background-color:#E6F1F9;background-image:radial-gradient(circle at 32% 54%,rgba(232,120,150,.16) 0 58px,transparent 60px),repeating-radial-gradient(circle at 32% 54%,rgba(47,95,138,.07) 0 1px,transparent 1px 7px);box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 36px rgba(0,0,0,.16)">
+    <span aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:10px;background:linear-gradient(180deg,rgba(0,0,0,.12),transparent)"></span>
+    <div style="position:absolute;left:0;right:0;top:14px;text-align:center;font-family:${MONO};font-size:14px;font-weight:500;letter-spacing:.2em;color:#12355B">PET PASSPORT · 반려동물 여권</div>
+    <div style="position:absolute;left:22px;right:16px;top:36px;display:flex;justify-content:space-between;font-family:${MONO};font-size:11px;letter-spacing:.08em;color:#2F5F8A"><span>TYPE <b style="color:#191F28">P</b></span><span>PASSPORT NO. <b style="color:#191F28">${esc(state.passportNo || '')}</b></span></div>
+    <span aria-hidden="true" style="position:absolute;left:8px;top:58px;width:8px;height:100px;background:radial-gradient(circle,transparent 1.6px,#8BA6BD 1.8px 2.8px,transparent 3px) 0 0/8px 10px"></span>
+    <div style="position:absolute;left:22px;top:58px;width:82px;height:100px;overflow:hidden;background:linear-gradient(180deg,#F4F7FA,#DCE6EE)"><img src="${photoSrc()}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+    <div style="position:absolute;left:116px;right:12px;top:56px;display:grid;grid-template-columns:1fr 1fr;gap:5px 8px">
+      ${field('이름', 'NAME', `<span class="jua" style="font-size:17px">${name}</span>`)}
+      ${field('생일', 'D.O.B', esc(fmtBirth(p.birth)) || '-')}
+      ${field('별명', 'NICK', esc(pr.nick) || '-')}
+      ${field('털 색', 'COAT', esc(coatName()))}
+      ${field('직업', 'JOB', esc(pr.job) || '-')}
+      ${field('특기', 'SKILL', esc(pr.skill) || '-')}
+    </div>
+    <svg aria-hidden="true" width="${W}" height="14" viewBox="0 0 ${W} 14" style="position:absolute;left:0;top:164px"><path d="M0 7 Q 10 0 20 7 T 40 7 T 60 7 T 80 7 T 100 7 T 120 7 T 140 7 T 160 7 T 180 7 T 200 7 T 220 7 T 240 7 T 260 7 T 280 7 T 300 7 T 320 7 T 340 7" fill="none" stroke="#6FA8DC" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 6"/></svg>
+    <div aria-hidden="true" style="position:absolute;left:0;right:0;top:182px;text-align:center;font-family:${MONO};font-size:11px;letter-spacing:.08em;color:#12355B;white-space:nowrap;overflow:hidden">${mrz()}</div>
+    <div aria-hidden="true" style="position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:space-around;padding:0 8px">${pawRow()}</div>
+    <span aria-hidden="true" class="tp-anim tp-pop" style="position:absolute;right:10px;top:152px;width:54px;height:54px;border-radius:50%;box-shadow:inset 0 0 0 2.5px #2C5A8A,inset 0 0 0 5px rgba(230,241,249,.6),inset 0 0 0 6.5px #2C5A8A;display:grid;place-items:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2C5A8A">${PAW}</svg></span>
+  </div>`;
 }
 
-const stages = new WeakMap();
-export async function fitStages(root) {
-  const book = root.querySelector('.book');
-  if (!book || stages.has(book)) return;
-  const stage = { frame: 0 };
-  stages.set(book, stage);
-  try {
-    stage.scene = await buildScene(undefined, true);
-    if (book.isConnected) replay(root);
-  } catch (err) {
-    console.warn(err);
-    stages.delete(book);
-    if (book.isConnected) book.outerHTML = '<a class="btn neutral" href="#/data">여권 정보면 보기</a>';
-  }
+function insidePage() {
+  const issued = state.issuedAt ? fmtDate(state.issuedAt) : fmtDate(Date.now());
+  const guardian = state.guardian.trim();
+  return `<div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateX(180deg);border-radius:12px 12px 0 0;overflow:hidden;background-color:#FBF9F3;background-image:repeating-radial-gradient(circle at 100% 100%,rgba(30,44,90,.05) 0 1px,transparent 1px 7px)">
+    <span aria-hidden="true" style="position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(0deg,rgba(0,0,0,.12),transparent)"></span>
+    <div style="position:absolute;left:20px;top:18px;right:120px;display:grid;gap:8px">
+      <span class="jua" style="font-size:16px;letter-spacing:.04em;color:${NAVY}">부탁드려요 · REQUEST</span>
+      <span style="font-size:12px;line-height:19px;color:#2B3550">이 여권을 지닌 <b>${esc(petName())}</b>${josa(petName(), '이', '가')} 어디서든 평소처럼 지낼 수 있도록 따뜻하게 돌봐 주세요.</span>
+      ${guardian ? `<span style="font-size:11px;line-height:15px;color:#5F6B78">보호자 ${esc(guardian)}</span>` : ''}
+    </div>
+    <div style="position:absolute;right:18px;top:34px;width:100px;height:100px;border-radius:50%;box-shadow:inset 0 0 0 2.5px #B42318,inset 0 0 0 6px #FBF9F3,inset 0 0 0 7.5px #B42318;color:#B42318;transform:rotate(-12deg);display:grid;place-items:center;text-align:center">
+      <span><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.14em">FIRST</span><span class="jua" style="display:block;font-size:18px;line-height:24px">첫 여권</span><span style="display:block;font-size:11px;font-weight:700">${issued}</span></span>
+    </div>
+    <div class="jua" style="position:absolute;left:20px;bottom:22px;font-size:15px;color:#147550">Tailport</div>
+  </div>`;
 }
 
-export function replay(root) {
-  const book = root.querySelector('.book'), stage = stages.get(book);
-  if (!stage?.scene) return;
-  cancelAnimationFrame(stage.frame);
-  const ctx = book.getContext('2d');
-  ctx.setTransform(.8, 0, 0, .8, 0, -228);
-  const start = performance.now();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function tick(now) {
-    if (!book.isConnected) return;
-    const t = reduced ? DURATION : (now - start) / 1000;
-    drawFrame(ctx, stage.scene, t);
-    if (t < 4.1) stage.frame = requestAnimationFrame(tick);
-  }
-  tick(start);
+function coverFace() {
+  // Portrait cover turned 90°: the passport is always portrait, it opens sideways.
+  const face = hasDeco()
+    ? `<div style="position:absolute;left:52px;top:-52px;width:226px;height:330px;transform:rotate(90deg)"><div style="position:absolute;left:0;top:0;width:${PREVIEW.cw}px;height:${PREVIEW.ch}px;transform-origin:0 0;transform:scale(${226 / PREVIEW.cw},${330 / PREVIEW.ch})">${decoratedCase()}</div></div>`
+    : `<div style="position:absolute;left:52px;top:-52px;width:226px;height:330px;transform:rotate(90deg);border-radius:6px 14px 14px 6px;background:${NAVY};color:${FOIL};box-shadow:0 2px 4px rgba(0,0,0,.1),0 18px 36px rgba(0,0,0,.2);overflow:hidden;text-align:center">${coverInner(226)}</div>`;
+  return `<div class="tp-anim tp-flip" style="position:absolute;left:0;top:${H}px;width:${W}px;height:${H}px;transform-origin:50% 0;transform-style:preserve-3d">
+    <div role="img" aria-label="${esc(petName())} 여권 표지" style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden">${face}</div>
+    ${insidePage()}
+  </div>`;
+}
+
+// 350 x 478 stage, scaled to fit its container by fitStages().
+export function openingStage(bg = '#E3F1E9') {
+  return `<div class="stage-wrap"><div class="stage" style="background:${bg}">
+    <div class="tp-anim tp-rise" style="position:absolute;left:10px;top:13px;width:${W}px;height:${H * 2}px;transform-style:preserve-3d;transform-origin:50% 75%">
+      ${dataPage()}${coverFace()}
+    </div></div></div>`;
+}
+
+export function fitStages(root = document) {
+  root.querySelectorAll('.stage-wrap').forEach((w) => {
+    const k = Math.min(1.15, w.clientWidth / 350);
+    w.style.setProperty('--k', k);
+    w.style.height = `${478 * k}px`;
+  });
+}
+
+// Restart the opening animation without re-rendering the screen.
+export function replay(root = document) {
+  root.querySelectorAll('.tp-anim').forEach((el) => {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  });
 }
