@@ -1,4 +1,4 @@
-import { stickerBox, portraitBox, LOOKS } from './festive.js';
+import { stickerBox, coverLayers, LOOKS } from './festive.js';
 // Passport pieces: the cover, the opening animation, and the decorated case.
 import { state, petName, fmtBirth, coatName, romanize } from './store.js';
 import { THEMES, matchTheme, skyFill } from './themes.js';
@@ -52,15 +52,15 @@ export function coverBox(w, h, extra = '') {
 export function decoratedCase(d = state.deco) {
   const c = item(d.case) || item('navy');
   let h = `<div style="position:absolute;inset:0">${c.art}</div>`;
-  for (const it of ITEMS) {
-    if (it.kind !== 'sticker' || !d.stickers[it.id] || (it.id === 'bori' && LOOKS[d.look] && state.sticker?.cut)) continue;
+  const dressed = LOOKS[d.look] && state.sticker?.cut;
+  for (const it of coverLayers(ITEMS, d, dressed)) {
+    if (it.id === 'bori' && dressed) {
+      h += `<canvas class="look-on-book" data-look="${d.look}" width="720" height="840" aria-label="${esc(petName())} · ${LOOKS[d.look]}"></canvas>`;
+      continue;
+    }
     const [x, y, r, width, height] = stickerBox(it.id, it.pos, d);
     const size = width ? `width:${width}px;height:${height}px;` : '';
     h += `<div data-piece="${it.id}" ${width ? 'data-fitted' : ''} style="position:absolute;left:${x}px;top:${y}px;${size}transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
-  }
-  if (LOOKS[d.look] && state.sticker?.cut) {
-    const [x, y, w] = portraitBox();
-    h += `<canvas class="look-on-book" data-look="${d.look}" width="720" height="840" style="left:${x}px;top:${y}px;width:${w}px" aria-label="${esc(petName())} · ${LOOKS[d.look]}"></canvas>`;
   }
   return h;
 }

@@ -1,4 +1,4 @@
-import { stickerBox, portraitBox, lettering, portrait, LOOKS } from './festive.js';
+import { stickerBox, coverLayers, faceFit, portraitBox, lettering, portrait, LOOKS } from './festive.js';
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
 import { state, petName, fmtBirth, fmtDate, coatName, romanize } from './store.js';
@@ -335,18 +335,23 @@ async function svgImage(svg) {
 
 // Draws the stickers in case units; `S` = pixels per case unit (for crisp rendering).
 async function stickers(ctx, S) {
-  for (const it of ITEMS) {
-    if (it.kind !== 'sticker' || !state.deco.stickers[it.id]) continue;
-    if (it.id === 'bori' && LOOKS[state.deco.look] && state.sticker?.cut) continue;
-    const [x, y, r, width, height] = stickerBox(it.id, it.pos, state.deco);
+  const dressed = LOOKS[state.deco.look] && state.sticker?.cut;
+  for (const it of coverLayers(ITEMS, state.deco, dressed)) {
+    let [x, y, r, width, height] = stickerBox(it.id, it.pos, state.deco);
     let piece = null, pw = 0, ph = 0, ox = 0, oy = 0;
     try {
       if (it.id === 'bori') {
         const img = await loadImg(state.sticker?.src || state.photo);
-        const factor = Math.min(width / img.width, height / img.height);
-        pw = img.width * factor; ph = img.height * factor;
-        ox = (width - pw) / 2; oy = (height - ph) / 2;
-        piece = img;
+        if (dressed) {
+          [x, y, pw, ph] = portraitBox(img, state.deco);
+          r = 0; // The editor has already rotated the cutout.
+          piece = portrait(img, state.deco);
+        } else {
+          const fit = faceFit(img);
+          pw = fit.width; ph = fit.height;
+          x = fit.cx - pw/2; y = fit.cy - ph/2;
+          piece = img;
+        }
       } else if (it.id === 'letter') {
         piece = lettering(petName()); pw = width; ph = height;
       } else if (it.id === 'merry') {
@@ -391,15 +396,6 @@ async function coverPortrait() {
   ctx.setLineDash([1.2,1]); ctx.strokeStyle = '#fff6cb85'; ctx.lineWidth = .5;
   rr(ctx, 12, 4, 134, 204, 6); ctx.stroke(); ctx.restore();
   await stickers(ctx, Math.max(sx, sy));
-  if (LOOKS[state.deco.look] && state.sticker?.cut) {
-    const img = await loadImg(state.sticker.src).catch(() => null);
-    if (img) {
-      const [x, y, width, height] = portraitBox();
-      ctx.save(); ctx.shadowColor = '#1c191c55'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 6;
-      ctx.drawImage(portrait(img, state.deco), x, y, width, height);
-      ctx.restore();
-    }
-  }
   const charm = ITEMS.find(it => it.kind === 'charm' && it.id === state.deco.charm);
   if (charm?.art) {
     // The shop uses two SVG elements positioned by an HTML wrapper.

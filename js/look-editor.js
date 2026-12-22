@@ -1,5 +1,5 @@
 import { state, petName } from './store.js';
-import { LOOKS, drawLook, drawLetter, portrait, drawThumb } from './festive.js';
+import { LOOKS, drawLook, drawLetter, portrait, portraitBox, drawThumb } from './festive.js';
 import { openSheet, closeSheet, toast, icon, P } from './ui.js';
 
 export function lookPicker(d, busy) {
@@ -39,7 +39,11 @@ export function paintDecorations(root, draft) {
   for (const c of root.querySelectorAll('[data-hat]')) drawThumb(c,c.dataset.hat);
   const looks = [...root.querySelectorAll('[data-look]')];
   if (looks.length) loadPhoto().then(img => {
-    for (const c of looks) if (c.isConnected) drawLook(c, img, c.dataset.look, draft.hat);
+    const [x, y, w] = portraitBox(img, draft);
+    for (const c of looks) if (c.isConnected) {
+      Object.assign(c.style, { left:x+'px', top:y+'px', width:w+'px' });
+      drawLook(c, img, c.dataset.look, draft.hat);
+    }
   }).catch(() => toast('사진을 열 수 없어요. 여권 사진을 확인해 주세요.'));
 }
 

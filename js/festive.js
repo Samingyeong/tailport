@@ -3,17 +3,42 @@ export const LOOKS = {
   parcel: '벨벳 리본', tree: '꼬마 트리', earmuffs: '딸기 귀마개',
 };
 
+const FACE = [80, 108, 6, 64, 80];
+
+// Both the shop and export draw the stamp above ornaments, then the
+// lettering over the lower edge of the cutout, even when it wears a hat.
+export function coverLayers(items, d, dressed) {
+  const rank = { bori: 1, postmark: 2, letter: 3 };
+  return items.filter(it => it.kind === 'sticker' &&
+    (d.stickers[it.id] || (dressed && it.id === 'bori')))
+    .sort((a,b) => (rank[a.id] || 0) - (rank[b.id] || 0));
+}
+
 export function stickerBox(id, pos, d) {
   const hasFace = d.look || d.stickers.bori;
   if (id === 'letter') return [8, 181, -3, 134, 27];
-  if (id === 'bori') return [82, 89, 6, 64, 80];
-  if (id === 'postmark' && hasFace) return [5, 107, -10, 59, 39];
-  if (id === 'merry' && d.look) return [16, 31, -7, 80, 42];
+  if (id === 'bori') return FACE;
+  if (id === 'postmark' && hasFace) return [80, d.look ? 65 : 72, -12, 66, 44];
+  if (id === 'merry' && (d.look || (hasFace && d.stickers.postmark))) return [20, 32, -7, 80, 42];
+  if (id === 'sparkle' && d.stickers.letter) return [39, 148, 0];
   return pos;
 }
 
-export function portraitBox() {
-  return [54, 35, 120, 140];
+// Match the bottom-aligned image in the preview after its box rotates.
+export function faceFit(img) {
+  const [x, y, angle, w, h] = FACE;
+  const factor = Math.min(w/img.width, h/img.height);
+  const width = img.width*factor, height = img.height*factor;
+  const margin = (h-height)/2, rad = angle*Math.PI/180;
+  return { cx:x+w/2-margin*Math.sin(rad), cy:y+h/2+margin*Math.cos(rad), width, height };
+}
+
+// The pet is centered at (120,188) in the 240 × 280 accessory editor.
+// Give tall portraits room for headwear below the stamp, keeping the same baseline.
+export function portraitBox(img, d) {
+  const { cx, cy, height } = faceFit(img);
+  const scale = d.stickers.postmark ? Math.min(1, 66/height) : 1;
+  return [cx-60*scale, cy+height*(1-scale)/2-94*scale, 120*scale, 140*scale];
 }
 
 function makeCanvas(w, h) {
