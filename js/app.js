@@ -1,17 +1,17 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js?v=13';
+import { CONFIG } from './config.js?v=14';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=13';
+} from './store.js?v=14';
 import { ITEMS, SEASON, isOn, wearsFace } from './items.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=13';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=14';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
 import { birthFromParts } from './birth.js';
 import { readPhoto } from './photo.js';
 import { headOf, makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=13';
+import { makeStoryVideo } from './video.js?v=14';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;

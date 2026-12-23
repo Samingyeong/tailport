@@ -1,5 +1,5 @@
 // Passport pieces: the cover, the opening animation, and the decorated case.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=13';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=14';
 import { PREVIEW } from './art.js';
 import { ITEMS, greeting, lettering, linesHtml, hatSvg, wearsFace } from './items.js';
 import { esc, PAW } from './ui.js';

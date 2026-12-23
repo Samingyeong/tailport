@@ -1,9 +1,9 @@
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=13';
-import { CONFIG } from './config.js?v=13';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=14';
+import { CONFIG } from './config.js?v=14';
 import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js';
-import { stickerSrc, faceLayout } from './passport.js?v=13';
+import { stickerSrc, faceLayout } from './passport.js?v=14';
 
 const SANS = "'Noto Sans KR', sans-serif";
 const MONO = "'IBM Plex Mono', 'Noto Sans KR', monospace";
