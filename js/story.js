@@ -1,9 +1,9 @@
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=11';
-import { CONFIG } from './config.js';
-import { ITEMS } from './art.js';
-import { stickerSrc } from './passport.js?v=11';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=12';
+import { CONFIG } from './config.js?v=12';
+import { ITEMS, greeting } from './items.js';
+import { stickerSrc } from './passport.js?v=12';
 
 const SANS = "'Noto Sans KR', sans-serif";
 const MONO = "'IBM Plex Mono', 'Noto Sans KR', monospace";
@@ -176,17 +176,8 @@ async function caseArt(ctx, id, w, h) {
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }
     spine(0.12); label('#6B57A8');
-  } else if (id === 'knit') {
-    ctx.fillStyle = '#C8323C'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    for (let y = 3; y < h; y += 6) for (let x = 3; x < w; x += 6) ctx.fillRect(x, y, 1.2, 1.2);
-    spine(0.12);
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
-    for (const y of [28, h - 30]) { ctx.beginPath(); for (let x = 10; x <= w; x += 8) ctx.lineTo(x, y + ((x / 8) % 2 ? -4 : 4)); ctx.stroke(); }
-    ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-    ctx.save(); ctx.translate(80, 106); ctx.scale(1.9, 1.9); ctx.translate(-12, -12);
-    ctx.lineWidth = 1.8; ctx.stroke(new Path2D('M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5'));
-    ctx.restore();
+  } else if (id === 'sunrise') {
+    ctx.drawImage(await svgImage(ITEMS.find((x) => x.id === id).svg), 0, 0, w, h);
   } else {
     navyCover(ctx, w, h);
     if (id === 'jelly') {
@@ -240,9 +231,9 @@ async function stickers(ctx, S) {
         pw = 64; ph = Math.min(80, (img.height / img.width) * 64);
         piece = canvas(Math.round(pw * S), Math.round(ph * S));
         piece.getContext('2d').drawImage(img, 0, 0, piece.width, piece.height);
-      } else if (it.id === 'letter' || it.id === 'merry') {
+      } else if (it.id === 'letter' || it.id === 'greeting') {
         const name = petName(), text = `${name} 여행 중`;
-        const lines = it.id === 'letter' ? [[text, '#E8577A']] : [['Merry', '#D93A3F'], ['Woofmas', '#2F8A57']];
+        const lines = it.id === 'letter' ? [[text, '#E8577A']] : greeting(state.pet.species);
         const size = it.id === 'letter' ? 30 * Math.min(1, 7 / text.length) : 25;
         piece = textSticker(lines, size, S); pw = piece.width / S; ph = piece.height / S; ox = -3; oy = -3;
         const room = 150 - x - ox + 6; // like the app: may peek a little past the edge, never run off

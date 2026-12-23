@@ -124,7 +124,7 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .badge.free { color: var(--green); background: var(--green-weak); }
 .badge.tfree { color: #FFFFFF; background: var(--green); }
 .badge.price { color: var(--ink); background: #FFF4D6; }
-.badge.xmas { color: #FFFFFF; background: var(--red); }
+.badge.season { color: #FFFFFF; background: var(--red); }
 .badge.lock { color: var(--red); background: var(--red-weak); }
 .qbox { width: 44px; height: 44px; border-radius: 12px; background: var(--red); color: #FFFFFF; display: grid; place-items: center; font-family: var(--jua); font-size: 24px; transform: rotate(-6deg); }
 .tabs { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--line); }

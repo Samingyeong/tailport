@@ -1,5 +1,5 @@
 // App state, kept in localStorage on the tester's own phone.
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=12';
 
 const KEY = 'tailport.v1';
 
@@ -41,7 +41,16 @@ function load() {
   } catch { return fresh(); }
 }
 
-export const state = load();
+// Items from past seasons. Anyone still wearing one goes back to the plain passport.
+const RETIRED = ['knit', 'tree', 'candy', 'santa', 'gift', 'merry'];
+function dropRetired(s) {
+  if (RETIRED.includes(s.deco.case)) s.deco.case = 'navy';
+  if (RETIRED.includes(s.deco.charm)) s.deco.charm = 'none';
+  RETIRED.forEach((id) => { delete s.deco.stickers[id]; });
+  return s;
+}
+
+export const state = dropRetired(load());
 
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }

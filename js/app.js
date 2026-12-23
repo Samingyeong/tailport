@@ -1,28 +1,28 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=12';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=11';
-import { ITEMS } from './art.js';
+} from './store.js?v=12';
+import { ITEMS, SEASON } from './items.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=11';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=12';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
 import { birthFromParts } from './birth.js';
 import { readPhoto } from './photo.js';
 import { makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=11';
+import { makeStoryVideo } from './video.js?v=12';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 const issued = () => !!state.issuedAt;
 const go = (hash) => { location.hash = hash; };
-const TREE = '<svg width="16" height="16" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l9 12h-4l7 9h-5l6 8H7l6-8H8l7-9h-4z" fill="#3E9B64"/><rect x="18" y="35" width="4" height="4" fill="#8A5A2B"/></svg>';
+const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#F2A03D"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#F2A03D" stroke-width="2" stroke-linecap="round"/></svg>';
 
 // ---------- item rules ----------
-const PREMIUM = ITEMS.filter((x) => x.price && !x.xmas);
-const XMAS = ITEMS.filter((x) => x.xmas);
-const isFree = (it) => it.owned || !it.price || (it.xmas && isTester()) || (isTester() && it.price) || state.deco.bought[it.id];
+const PREMIUM = ITEMS.filter((x) => x.price && !x.season);
+const HIDDEN = ITEMS.filter((x) => x.season);
+const isFree = (it) => it.owned || !it.price || (it.season && isTester()) || (isTester() && it.price) || state.deco.bought[it.id];
 const priceOf = (it) => (isFree(it) ? 0 : it.price);
 
 // ---------- local UI state per screen ----------
@@ -239,10 +239,10 @@ S.issued = () => `<div class="scr">
 
 function testerBanner() {
   if (isTester()) {
-    return `<a class="banner solid" href="#/deco">${SPARK_FILL}<div style="flex:1;min-width:0"><div class="b-t">시범 테스터 혜택 적용 중 · ${CONFIG.deadlineLabel}까지</div><div class="b-s">프리미엄 ${PREMIUM.length}개 + 크리스마스 히든 ${XMAS.length}개 무료</div></div>${icon(P.chev, 18, '#fff')}</a>`;
+    return `<a class="banner solid" href="#/deco">${SPARK_FILL}<div style="flex:1;min-width:0"><div class="b-t">시범 테스터 혜택 적용 중 · ${CONFIG.deadlineLabel}까지</div><div class="b-s">프리미엄 ${PREMIUM.length}개 + ${SEASON.name} ${HIDDEN.length}개 무료</div></div>${icon(P.chev, 18, '#fff')}</a>`;
   }
   if (!beforeDeadline()) return '';
-  return `<a class="banner" href="#/unlock"><span class="b-ic">${SPARK_FILL}</span><div style="flex:1;min-width:0"><div class="b-t">${state.pendingCode ? '초대 코드가 도착했어요' : 'SNS 테스터 초대를 받으셨나요?'}</div><div class="b-s">프리미엄 ${PREMIUM.length}개 + 크리스마스 히든 무료 · ${CONFIG.deadlineLabel}까지</div></div>${icon(P.chev, 18, '#8B95A1')}</a>`;
+  return `<a class="banner" href="#/unlock"><span class="b-ic">${SPARK_FILL}</span><div style="flex:1;min-width:0"><div class="b-t">${state.pendingCode ? '초대 코드가 도착했어요' : 'SNS 테스터 초대를 받으셨나요?'}</div><div class="b-s">프리미엄 ${PREMIUM.length}개 + ${SEASON.name} 무료 · ${CONFIG.deadlineLabel}까지</div></div>${icon(P.chev, 18, '#8B95A1')}</a>`;
 }
 
 function installHint() {
@@ -314,7 +314,7 @@ const STAMPS = [
   { id: 'issued', top: 'FIRST', mid: '첫 여권', color: '#B42318', what: '여권을 만들었어요', how: '' },
   { id: 'deco', top: 'STYLE', mid: '첫 꾸미기', color: '#147550', what: '여권을 꾸몄어요', how: '꾸미기에서 아이템을 장착하면 찍혀요' },
   { id: 'share', top: 'HELLO', mid: '첫 자랑', color: '#1B64DA', what: '인스타에 자랑했어요', how: '자랑하기에서 스토리에 올리면 찍혀요' },
-  { id: 'tester', top: 'WOOFMAS', mid: '테스터', color: '#C8323C', what: '시범 테스터가 됐어요', how: `초대 코드를 넣으면 찍혀요 · ${CONFIG.deadlineLabel}까지` },
+  { id: 'tester', top: SEASON.stamp, mid: '테스터', color: '#C8323C', what: '시범 테스터가 됐어요', how: `초대 코드를 넣으면 찍혀요 · ${CONFIG.deadlineLabel}까지` },
   { id: 'survey', top: 'THANK YOU', mid: '고마워요', color: '#8A5A0B', what: '설문을 마쳤어요', how: '설문 5문항을 마치면 찍혀요' },
 ];
 
@@ -337,7 +337,7 @@ S.stamps = () => {
 function decoTile(it, d) {
   const on = it.kind === 'sticker' ? !!d.stickers[it.id] : (it.kind === 'case' ? d.case : d.charm) === it.id;
   let badge;
-  if (it.xmas) badge = '<span class="badge xmas">히든 · 무료</span>';
+  if (it.season) badge = '<span class="badge season">히든 · 무료</span>';
   else if (it.owned) badge = '<span class="badge own">보유</span>';
   else if (!it.price) badge = '<span class="badge free">무료</span>';
   else if (isTester()) badge = `<span class="was">${won(it.price)}</span><span class="badge tfree">무료</span>`;
@@ -352,10 +352,10 @@ S.deco = () => {
   const kind = { c: 'case', h: 'charm', s: 'sticker' }[tab];
   let grid;
   if (tab === 'x') {
-    const hint = `<div style="grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--red)">${TREE}${tester ? `시즌 한정 히든 ${XMAS.length}개 · ${CONFIG.deadlineLabel}까지만 받을 수 있어요` : `크리스마스 히든 ${XMAS.length}개 · 테스터 초대 코드로 열려요 · ${CONFIG.deadlineLabel}까지`}</div>`;
-    grid = hint + (tester ? XMAS.map((it) => decoTile(it, d)).join('') : XMAS.map(() => `<button class="shop-tile" data-act="locked" aria-label="숨겨진 크리스마스 아이템, 테스터에게 열려요"><span class="th" style="background:var(--red-weak)"><span class="qbox">?</span></span><span class="nm" style="color:var(--ink2)">히든 아이템</span><span class="badge lock">테스터에게 열려요</span></button>`).join(''));
+    const hint = `<div style="grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--red)">${SUN}${tester ? `시즌 한정 히든 ${HIDDEN.length}개 · ${CONFIG.deadlineLabel}까지만 받을 수 있어요` : `${SEASON.name} ${HIDDEN.length}개 · 테스터 초대 코드로 열려요 · ${CONFIG.deadlineLabel}까지`}</div>`;
+    grid = hint + (tester ? HIDDEN.map((it) => decoTile(it, d)).join('') : HIDDEN.map(() => `<button class="shop-tile" data-act="locked" aria-label="숨겨진 새해 아이템, 테스터에게 열려요"><span class="th" style="background:var(--red-weak)"><span class="qbox">?</span></span><span class="nm" style="color:var(--ink2)">히든 아이템</span><span class="badge lock">테스터에게 열려요</span></button>`).join(''));
   } else {
-    grid = ITEMS.filter((it) => it.kind === kind && !it.xmas).map((it) => decoTile(it, d)).join('');
+    grid = ITEMS.filter((it) => it.kind === kind && !it.season).map((it) => decoTile(it, d)).join('');
   }
   const total = ITEMS.reduce((sum, it) => {
     const on = it.kind === 'sticker' ? !!d.stickers[it.id] : (it.kind === 'case' ? d.case : d.charm) === it.id;
@@ -366,7 +366,7 @@ S.deco = () => {
   return `<div class="scr" style="gap:10px">
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
   <div class="pv" aria-label="꾸민 여권 미리보기">${decoratedScene(document.getElementById('app').clientWidth - 40, 234, d)}</div>
-  <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('x', '크리스마스')}</div>
+  <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('x', SEASON.tab)}</div>
   ${testerBanner()}
   <div class="shop-grid" role="tabpanel">${grid}</div>
   ${tab === 's' ? '<p class="hint" style="margin:0">스티커는 여러 개 붙일 수 있어요. 한 번 더 누르면 떼어져요.</p>' : ''}
@@ -379,7 +379,7 @@ S.unlock = () => {
   if (!ui.codeInput && state.pendingCode) ui.codeInput = state.pendingCode;
   if (isTester()) {
     return `<div class="scr">${topbar({ back: '#/home', title: '테스터 혜택' })}
-      <div style="display:grid;gap:8px;justify-items:start"><span class="tag green">${esc(state.tester.code)}</span><h1>이미 테스터 혜택을<br>받고 계세요</h1><p class="sub">프리미엄 ${PREMIUM.length}개와 크리스마스 히든 ${XMAS.length}개가 모두 무료예요.</p></div>
+      <div style="display:grid;gap:8px;justify-items:start"><span class="tag green">${esc(state.tester.code)}</span><h1>이미 테스터 혜택을<br>받고 계세요</h1><p class="sub">프리미엄 ${PREMIUM.length}개와 ${SEASON.name} ${HIDDEN.length}개가 모두 무료예요.</p></div>
       <div class="bottom"><a class="btn primary" href="#/deco">꾸미러 가기</a></div></div>`;
   }
   const thumbs = PREMIUM.map((it) => `<div style="display:grid;gap:4px;justify-items:center;font-size:11px;font-weight:600;color:var(--ink3)"><span style="width:100%;aspect-ratio:1;border-radius:10px;background:#F2F4F6;display:grid;place-items:center;overflow:hidden"><span style="transform:scale(.62)">${itemThumb(it)}</span></span><span style="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(itemShort(it))}</span></div>`).join('');
@@ -396,11 +396,11 @@ S.unlock = () => {
   <section class="card" style="display:grid;gap:12px">
     <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="font-size:18px">무료로 열리는 아이템 ${PREMIUM.length}개</h2><span style="font-size:13px;font-weight:700;color:var(--red)">${CONFIG.deadlineLabel}까지</span></div>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${thumbs}</div>
-    <div style="display:flex;align-items:center;gap:10px;background:var(--red-weak);border-radius:14px;padding:10px 12px"><div style="flex:1"><div style="font-size:15px;font-weight:700;color:var(--red)">+ 크리스마스 히든 ${XMAS.length}개</div><div class="hint">열어 보기 전까진 비밀이에요</div></div><span style="display:flex;gap:4px">${'<span class="qbox" style="width:28px;height:28px;font-size:16px;border-radius:8px">?</span>'.repeat(3)}</span></div>
+    <div style="display:flex;align-items:center;gap:10px;background:var(--red-weak);border-radius:14px;padding:10px 12px"><div style="flex:1"><div style="font-size:15px;font-weight:700;color:var(--red)">+ ${SEASON.name} ${HIDDEN.length}개</div><div class="hint">열어 보기 전까진 비밀이에요</div></div><span style="display:flex;gap:4px">${'<span class="qbox" style="width:28px;height:28px;font-size:16px;border-radius:8px">?</span>'.repeat(3)}</span></div>
     <p class="hint" style="margin:0">여권 카드 실물도 오픈하면 무료 (4,900원 상당 · 개발 중)</p>
   </section>
   <div style="display:grid;gap:10px"><span class="label">테스터로 해 주실 일 · ${CONFIG.deadlineLabel}까지</span>
-    <ul style="margin:0;padding:0;list-style:none;display:grid;gap:12px">${li('크리스마스까지 편하게 써 보기', '여권 만들기 · 꾸미기 · 자랑하기까지')}${li('꾸민 여권 스토리에 한 번 올리기', `${esc(CONFIG.hashtag)} 태그와 함께`)}${li('마지막에 설문 5문항', '2분이면 끝나요')}</ul></div>
+    <ul style="margin:0;padding:0;list-style:none;display:grid;gap:12px">${li(`${CONFIG.deadlineLabel}까지 편하게 써 보기`, '여권 만들기 · 꾸미기 · 자랑하기까지')}${li('꾸민 여권 스토리에 한 번 올리기', `${esc(CONFIG.hashtag)} 태그와 함께`)}${li('마지막에 설문 5문항', '2분이면 끝나요')}</ul></div>
   <div class="sticky-bottom"><button class="btn primary" data-act="unlock" ${closed ? 'disabled' : ''}>무료로 열고 꾸미러 가기</button></div>
 </div>`;
 };
@@ -464,7 +464,7 @@ S.thanks = () => {
   <div style="display:grid;justify-items:center;gap:14px;text-align:center;margin-top:24px">
     <span style="width:120px;height:120px;border-radius:50%;box-shadow:inset 0 0 0 3px #8A5A0B,inset 0 0 0 8px #fff,inset 0 0 0 10px #8A5A0B;color:#8A5A0B;display:grid;place-items:center;transform:rotate(-10deg)"><span><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.14em">THANK YOU</span><span class="jua" style="display:block;font-size:22px;line-height:28px">고마워요</span><span style="display:block;font-size:11px;font-weight:700">${fmtDate(Date.now()).slice(2)}</span></span></span>
     <h1>설문까지 마쳐 주셔서<br>정말 고마워요</h1>
-    <p class="sub">${manual && !sent ? '아래 버튼으로 답변을 보내 주시면 테스트가 끝나요.' : '보내 주신 답변으로 테일포트를 더 좋게 만들게요.'}<br>크리스마스까지 편하게 계속 써 주세요.</p>
+    <p class="sub">${manual && !sent ? '아래 버튼으로 답변을 보내 주시면 테스트가 끝나요.' : '보내 주신 답변으로 테일포트를 더 좋게 만들게요.'}<br>${CONFIG.deadlineLabel}까지 편하게 계속 써 주세요.</p>
   </div>
   <div class="bottom">
     ${manual ? `<button class="btn primary" data-act="send-answers">${icon(P.share, 20)}답변 보내기</button><button class="btn neutral" data-act="copy-answers">${icon(P.copy, 20)}답변 복사하기</button>${CONFIG.contactUrl ? `<a class="btn text" href="${esc(CONFIG.contactUrl)}" target="_blank" rel="noopener">${esc(CONFIG.contactLabel)}로 보내기</a>` : ''}` : ''}
@@ -555,7 +555,7 @@ function surveyPayload() {
     funnel: {
       started: first('start'), issued: state.issuedAt ? new Date(state.issuedAt).toISOString() : null,
       photo: !!state.photo, decoSaved: count('deco_save'), shared: count('share'), saved: count('save_story'),
-      paidIntent: count('paid_intent'), goodsAlert: count('goods_alert'), xmasLockedTap: count('xmas_locked'),
+      paidIntent: count('paid_intent'), goodsAlert: count('goods_alert'), seasonLockedTap: count('season_locked'),
       equipped: { case: state.deco.case, charm: state.deco.charm, stickers: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]) },
     },
     standalone: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone,
@@ -692,8 +692,8 @@ const A = {
     rerender();
   },
   locked: () => {
-    track('xmas_locked');
-    openSheet(`<span class="s-ic" style="background:var(--red-weak)"><span class="qbox">?</span></span><h2>크리스마스 히든 아이템이에요</h2><p class="sub">강아지 SNS 채널에서 받은 테스터 초대 코드를 넣으면 ${XMAS.length}개가 모두 열려요. ${CONFIG.deadlineLabel}까지만 받을 수 있어요.</p>
+    track('season_locked');
+    openSheet(`<span class="s-ic" style="background:var(--red-weak)"><span class="qbox">?</span></span><h2>${SEASON.name} 아이템이에요</h2><p class="sub">강아지 SNS 채널에서 받은 테스터 초대 코드를 넣으면 ${HIDDEN.length}개가 모두 열려요. ${CONFIG.deadlineLabel}까지만 받을 수 있어요.</p>
       <div class="btns">${beforeDeadline() ? '<a class="btn red" href="#/unlock" data-act="sheet-close-nav">초대 코드 넣기</a>' : ''}<button class="btn text" data-act="sheet-close">닫기</button></div>`, { label: '히든 아이템 안내' });
   },
   'deco-save': (el) => {

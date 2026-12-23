@@ -1,8 +1,8 @@
 // Settings for the pilot test. Change these, commit, and the live app picks them up.
 export const CONFIG = {
   // Tester benefits can be claimed until this moment (Korea time).
-  deadline: '2026-12-25T23:59:59+09:00',
-  deadlineLabel: '12.25',
+  deadline: '2027-01-31T23:59:59+09:00',
+  deadlineLabel: '1.31',
 
   // Invite codes handed to dog SNS channels. Any code in this list works,
   // and so does any code shaped like TAIL-NAME-1234 (letters, then 4 digits).

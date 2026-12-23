@@ -1,6 +1,7 @@
 // Passport pieces: the cover, the opening animation, and the decorated case.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=11';
-import { ITEMS, PREVIEW } from './art.js';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=12';
+import { PREVIEW } from './art.js';
+import { ITEMS, greetingHtml } from './items.js';
 import { esc, PAW } from './ui.js';
 
 export const NAVY = '#1E2C5A', FOIL = '#CDBB86';
@@ -22,6 +23,7 @@ function personalize(it, html, thumb) {
     const t = letterText(), k = Math.min(1, LETTER.length / t.length);
     return html.replace(LETTER, esc(t)).replace(/font-size: (\d+(?:\.\d+)?)px/, (m, n) => `font-size: ${Math.round(n * k * 10) / 10}px`);
   }
+  if (it.id === 'greeting') return html.replace(greetingHtml('dog', thumb ? 18 : 25), greetingHtml(state.pet.species, thumb ? 18 : 25));
   return html.replaceAll('__PHOTO__', photoSrc());
 }
 export const itemArt = (it) => personalize(it, it.art, false);
