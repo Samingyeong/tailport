@@ -1,17 +1,17 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js?v=12';
+import { CONFIG } from './config.js?v=13';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=12';
-import { ITEMS, SEASON } from './items.js';
+} from './store.js?v=13';
+import { ITEMS, SEASON, isOn, wearsFace } from './items.js';
 import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=12';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=13';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
 import { birthFromParts } from './birth.js';
 import { readPhoto } from './photo.js';
-import { makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=12';
+import { headOf, makeSticker, warmUp } from './cutout.js';
+import { makeStoryVideo } from './video.js?v=13';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
@@ -150,16 +150,23 @@ function stickerRow() {
 
 // Builds the die-cut face sticker from the current photo (once per photo).
 const stickerJob = { busy: false };
+async function addHead(st) {
+  try { st.head = await headOf(st); save(); if (['deco', 'home'].includes(parse().name)) rerender(); } catch (e) { console.warn(e); }
+}
 async function ensureSticker() {
   if (!state.photo || stickerJob.busy) return;
-  if (state.sticker && state.sticker.for === state.photo.length + ':' + state.photo.slice(-32)) return;
+  if (state.sticker && state.sticker.for === state.photo.length + ':' + state.photo.slice(-32)) {
+    if (!state.sticker.head) addHead(state.sticker); // made before hats existed
+    return;
+  }
   const photo = state.photo, key = photo.length + ':' + photo.slice(-32);
   stickerJob.busy = true;
   if (['photo', 'deco'].includes(parse().name)) rerender();
   try {
     const r = await makeSticker(photo);
     if (photo !== state.photo) return;
-    state.sticker = { ...r, for: key };
+    state.sticker = { ...r, for: key, head: await headOf(r) };
+    state.deco.hatFit = {}; // a new photo has a new head
     track('sticker', { cut: r.cut });
     save();
   } catch (e) { console.warn(e); }
@@ -335,7 +342,7 @@ S.stamps = () => {
 
 // ---------- decorating (20 · 22) ----------
 function decoTile(it, d) {
-  const on = it.kind === 'sticker' ? !!d.stickers[it.id] : (it.kind === 'case' ? d.case : d.charm) === it.id;
+  const on = it.id === 'bori' ? wearsFace(d) : isOn(it, d);
   let badge;
   if (it.season) badge = '<span class="badge season">히든 · 무료</span>';
   else if (it.owned) badge = '<span class="badge own">보유</span>';
@@ -346,10 +353,16 @@ function decoTile(it, d) {
   return `<button class="shop-tile" data-act="deco-pick" data-v="${it.id}" aria-pressed="${on}"><span class="th">${itemThumb(it)}</span><span class="nm">${esc(itemName(it))}</span><span style="display:inline-flex;align-items:center;gap:4px">${badge}</span></button>`;
 }
 
+// Fine-tuning for the hat: heads differ, so the automatic fit can be nudged.
+function hatTools() {
+  const b = (v, label, txt) => `<button data-act="hat-fit" data-v="${v}" aria-label="${label}">${txt}</button>`;
+  return `<div class="hat-tools" role="group" aria-label="모자 맞추기"><span>모자는 끌어서 이동</span>${b('small', '모자 작게', '−')}${b('big', '모자 크게', '＋')}${b('left', '왼쪽으로 기울이기', '↺')}${b('right', '오른쪽으로 기울이기', '↻')}${b('reset', '모자 위치 처음대로', '처음대로')}</div>`;
+}
+
 S.deco = () => {
   if (!ui.draft) ui.draft = JSON.parse(JSON.stringify(state.deco));
   const d = ui.draft, tab = ui.decoTab, tester = isTester();
-  const kind = { c: 'case', h: 'charm', s: 'sticker' }[tab];
+  const kind = { c: 'case', h: 'charm', s: 'sticker', t: 'hat' }[tab];
   let grid;
   if (tab === 'x') {
     const hint = `<div style="grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--red)">${SUN}${tester ? `시즌 한정 히든 ${HIDDEN.length}개 · ${CONFIG.deadlineLabel}까지만 받을 수 있어요` : `${SEASON.name} ${HIDDEN.length}개 · 테스터 초대 코드로 열려요 · ${CONFIG.deadlineLabel}까지`}</div>`;
@@ -358,17 +371,18 @@ S.deco = () => {
     grid = ITEMS.filter((it) => it.kind === kind && !it.season).map((it) => decoTile(it, d)).join('');
   }
   const total = ITEMS.reduce((sum, it) => {
-    const on = it.kind === 'sticker' ? !!d.stickers[it.id] : (it.kind === 'case' ? d.case : d.charm) === it.id;
-    return sum + (on ? priceOf(it) : 0);
+    return sum + (isOn(it, d) ? priceOf(it) : 0);
   }, 0);
   const label = total ? `${won(total)}으로 장착하기` : tester ? '장착하기 · 테스터 무료' : '장착하기';
   const tabBtn = (t, txt) => `<button role="tab" class="${t === 'x' ? 'x' : ''}" aria-selected="${tab === t}" data-act="deco-tab" data-v="${t}">${t === 'x' ? `<span class="reddot">${txt}</span>` : txt}</button>`;
   return `<div class="scr" style="gap:10px">
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
   <div class="pv" aria-label="꾸민 여권 미리보기">${decoratedScene(document.getElementById('app').clientWidth - 40, 234, d)}</div>
-  <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('x', SEASON.tab)}</div>
+  ${d.hat !== 'none' ? hatTools() : ''}
+  <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('t', '모자')}${tabBtn('x', SEASON.tab)}</div>
   ${testerBanner()}
   <div class="shop-grid" role="tabpanel">${grid}</div>
+  ${tab === 't' ? `<p class="hint" style="margin:0">${esc(petName())} 얼굴 스티커가 모자를 써요. 한 번 더 누르면 벗어요.</p>` : ''}
   ${tab === 's' ? '<p class="hint" style="margin:0">스티커는 여러 개 붙일 수 있어요. 한 번 더 누르면 떼어져요.</p>' : ''}
   <div class="sticky-bottom"><button class="btn primary" data-act="deco-save" data-total="${total}">${label}</button></div>
 </div>`;
@@ -556,7 +570,7 @@ function surveyPayload() {
       started: first('start'), issued: state.issuedAt ? new Date(state.issuedAt).toISOString() : null,
       photo: !!state.photo, decoSaved: count('deco_save'), shared: count('share'), saved: count('save_story'),
       paidIntent: count('paid_intent'), goodsAlert: count('goods_alert'), seasonLockedTap: count('season_locked'),
-      equipped: { case: state.deco.case, charm: state.deco.charm, stickers: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]) },
+      equipped: { case: state.deco.case, charm: state.deco.charm, hat: state.deco.hat, stickers: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]) },
     },
     standalone: matchMedia('(display-mode: standalone)').matches || !!navigator.standalone,
     ua: navigator.userAgent.slice(0, 120),
@@ -686,9 +700,20 @@ const A = {
   'deco-tab': (el) => { ui.decoTab = el.dataset.v; rerender(); },
   'deco-pick': (el) => {
     const it = ITEMS.find((x) => x.id === el.dataset.v), d = ui.draft;
-    if (it.kind === 'sticker') d.stickers[it.id] = !d.stickers[it.id];
+    if (it.id === 'bori' && wearsFace(d)) { d.stickers.bori = false; d.hat = 'none'; }
+    else if (it.kind === 'sticker') d.stickers[it.id] = !d.stickers[it.id];
+    else if (it.kind === 'hat') d.hat = d.hat === it.id ? 'none' : it.id;
     else d[it.kind] = it.id;
     if (!isFree(it)) track('paid_try', { i: it.id });
+    rerender();
+  },
+  'hat-fit': (el) => {
+    const f = ui.draft.hatFit = { x: 0, y: 0, s: 1, r: 0, ...ui.draft.hatFit }, v = el.dataset.v;
+    if (v === 'small') f.s = Math.max(0.5, f.s - 0.08);
+    if (v === 'big') f.s = Math.min(2, f.s + 0.08);
+    if (v === 'left') f.r = Math.max(-45, f.r - 5);
+    if (v === 'right') f.r = Math.min(45, f.r + 5);
+    if (v === 'reset') ui.draft.hatFit = {};
     rerender();
   },
   locked: () => {
@@ -701,7 +726,7 @@ const A = {
     if (total) { track('paid_intent', { won: total }); paySheet(total); return; }
     state.deco = JSON.parse(JSON.stringify(ui.draft));
     const first = stamp('deco');
-    track('deco_save', { c: state.deco.case, h: state.deco.charm, s: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]).join(',') });
+    track('deco_save', { c: state.deco.case, h: state.deco.charm, t: state.deco.hat, s: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]).join(',') });
     save(); ui.draft = null;
     toast(first ? '장착했어요 · 첫 꾸미기 도장을 찍었어요' : '장착했어요');
     go('#/home');
@@ -892,3 +917,24 @@ render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+
+// Dragging the hat in the preview. Moves both hat layers live and writes the draft when the finger lifts.
+document.addEventListener('pointerdown', (e) => {
+  const grab = e.target.closest?.('.pv .hat-grab');
+  if (!grab || !ui.draft) return;
+  e.preventDefault();
+  const layers = [...document.querySelectorAll('.pv .hat-piece')], from = layers.map((l) => [parseFloat(l.style.left), parseFloat(l.style.top)]);
+  const lim = (v) => Math.max(-60, Math.min(60, v)), at = { x: 0, y: 0, ...ui.draft.hatFit };
+  let dx = 0, dy = 0;
+  const move = (m) => {
+    if (m.pointerId !== e.pointerId) return;
+    dx = lim(at.x + m.clientX - e.clientX) - at.x; dy = lim(at.y + m.clientY - e.clientY) - at.y;
+    layers.forEach((l, i) => { l.style.left = `${from[i][0] + dx}px`; l.style.top = `${from[i][1] + dy}px`; });
+  };
+  const end = (m) => {
+    if (m.pointerId !== e.pointerId) return;
+    for (const [t, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) document.removeEventListener(t, f);
+    if (ui.draft && (dx || dy)) { ui.draft.hatFit = { s: 1, r: 0, ...ui.draft.hatFit, x: at.x + dx, y: at.y + dy }; rerender(); }
+  };
+  for (const [t, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) document.addEventListener(t, f);
+});

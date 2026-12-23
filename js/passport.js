@@ -1,7 +1,7 @@
 // Passport pieces: the cover, the opening animation, and the decorated case.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=12';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=13';
 import { PREVIEW } from './art.js';
-import { ITEMS, greetingHtml } from './items.js';
+import { ITEMS, greeting, lettering, linesHtml, hatSvg, wearsFace } from './items.js';
 import { esc, PAW } from './ui.js';
 
 export const NAVY = '#1E2C5A', FOIL = '#CDBB86';
@@ -12,18 +12,36 @@ export const photoSrc = () => state.photo || NO_PHOTO;
 const item = (id) => ITEMS.find((x) => x.id === id);
 export const stickerSrc = () => (state.sticker && state.sticker.src) || photoSrc();
 
+// Size and place of the face sticker's head, measured from its cut-out (cutout.js headOf). Fractions of the sticker.
+const HEAD = { ar: 1.25, x: 0.5, y: 0.06, w: 0.6 };
+export const FACE_W = 64;
+// Everything needed to draw the face with its hat, in case units. The app and the story video share this.
+export function faceLayout(d = state.deco) {
+  const h = (state.sticker && state.sticker.head) || HEAD;
+  const w = Math.min(FACE_W, 80 / h.ar), it = d.hat && d.hat !== 'none' ? item(d.hat) : null;
+  const out = { w, h: w * h.ar, hat: null };
+  if (it) {
+    const fit = it.fit, u = d.hatFit || {}, headW = h.w * w, k = (headW / fit.head) * (u.s || 1);
+    const cx = h.x * w + (u.x || 0), cy = h.y * out.h + fit.sink * headW + (u.y || 0);
+    out.hat = { fit, w: fit.w * k, h: fit.h * k, x: cx - fit.ax * k, y: cy - fit.ay * k, ox: fit.ax * k, oy: fit.ay * k, r: u.r || 0 };
+  }
+  return out;
+}
+const HAT_EDGE = [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 #fff)`).join(' ');
+// White hat outline, then the face, then the hat: it reads as one sticker of a pet wearing a hat.
+function faceArt(d) {
+  const f = faceLayout(d), t = f.hat;
+  const layer = (cls, extra) => (t ? `<span class="${cls}" style="position:absolute;left:${t.x}px;top:${t.y}px;transform-origin:${t.ox}px ${t.oy}px;transform:rotate(${t.r}deg);${extra}">${hatSvg(t.fit, t.w)}</span>` : '');
+  return `<div style="position:relative;width:${f.w}px;height:${f.h}px">${layer('hat-piece', `filter:${HAT_EDGE}`)}<img src="${stickerSrc()}" alt="" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block">${layer('hat-piece hat-grab', '')}</div>`;
+}
+
 // The pet's own name goes into the lettering and the face sticker ("보리" was the canvas sample).
-const LETTER = '보리 여행 중';
-const letterText = () => `${petName()} 여행 중`;
 function personalize(it, html, thumb) {
-  if (it.id === 'bori') {
-    return `<img src="${stickerSrc()}" alt="" style="width:${thumb ? 50 : 64}px;max-height:${thumb ? 66 : 80}px;height:auto;object-fit:contain;display:block">`;
+  if (it.id === 'bori') return `<img src="${stickerSrc()}" alt="" style="width:50px;max-height:66px;height:auto;object-fit:contain;display:block">`;
+  if (it.id === 'letter' || it.id === 'greeting') {
+    const art = linesHtml(it.id === 'letter' ? lettering(esc(petName())) : greeting(state.pet.species), thumb ? 0.72 : 1);
+    return thumb ? `<span style="${it.die.replaceAll('2px 0 0', '1.5px 0 0')}">${art}</span>` : art;
   }
-  if (it.id === 'letter') {
-    const t = letterText(), k = Math.min(1, LETTER.length / t.length);
-    return html.replace(LETTER, esc(t)).replace(/font-size: (\d+(?:\.\d+)?)px/, (m, n) => `font-size: ${Math.round(n * k * 10) / 10}px`);
-  }
-  if (it.id === 'greeting') return html.replace(greetingHtml('dog', thumb ? 18 : 25), greetingHtml(state.pet.species, thumb ? 18 : 25));
   return html.replaceAll('__PHOTO__', photoSrc());
 }
 export const itemArt = (it) => personalize(it, it.art, false);
@@ -54,11 +72,12 @@ export function coverBox(w, h, extra = '') {
 export function decoratedCase(d = state.deco) {
   const c = item(d.case) || item('navy');
   let h = `<div style="position:absolute;inset:0">${c.art}</div>`;
-  for (const it of ITEMS) {
-    if (it.kind !== 'sticker' || !d.stickers[it.id]) continue;
+  const put = (it, art) => {
     const [x, y, r] = it.pos;
-    h += `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg);${dieOf(it)}">${itemArt(it)}</div>`;
-  }
+    h += `<div style="position:absolute;left:${x}px;top:${y}px;transform:rotate(${r}deg);${dieOf(it)}">${art}</div>`;
+  };
+  for (const it of ITEMS) if (it.kind === 'sticker' && it.id !== 'bori' && d.stickers[it.id]) put(it, itemArt(it));
+  if (wearsFace(d)) put(item('bori'), faceArt(d));
   return h;
 }
 
@@ -74,7 +93,7 @@ export function decoratedScene(boxW = 350, boxH = 234, d = state.deco) {
       <div style="position:absolute;left:${PREVIEW.cx}px;top:${PREVIEW.cy}px;width:${PREVIEW.cw}px;height:${PREVIEW.ch}px">${decoratedCase(d)}</div>${charmArt(d)}</div>`;
 }
 
-const hasDeco = () => state.deco.case !== 'navy' || Object.values(state.deco.stickers).some(Boolean);
+const hasDeco = () => state.deco.case !== 'navy' || wearsFace(state.deco) || Object.values(state.deco.stickers).some(Boolean);
 
 // ---------- opening animation ----------
 const W = 330, H = 226;

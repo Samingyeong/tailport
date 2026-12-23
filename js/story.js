@@ -1,9 +1,9 @@
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=12';
-import { CONFIG } from './config.js?v=12';
-import { ITEMS, greeting } from './items.js';
-import { stickerSrc } from './passport.js?v=12';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=13';
+import { CONFIG } from './config.js?v=13';
+import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js';
+import { stickerSrc, faceLayout } from './passport.js?v=13';
 
 const SANS = "'Noto Sans KR', sans-serif";
 const MONO = "'IBM Plex Mono', 'Noto Sans KR', monospace";
@@ -176,7 +176,7 @@ async function caseArt(ctx, id, w, h) {
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     }
     spine(0.12); label('#6B57A8');
-  } else if (id === 'sunrise') {
+  } else if (ITEMS.find((x) => x.id === id)?.svg) {
     ctx.drawImage(await svgImage(ITEMS.find((x) => x.id === id).svg), 0, 0, w, h);
   } else {
     navyCover(ctx, w, h);
@@ -200,18 +200,31 @@ function dieCut(img, w, h, border) {
   return { c, pad };
 }
 
-function textSticker(lines, size, scale) {
-  const c = canvas(10, 10), m = c.getContext('2d');
-  m.font = `${size * scale}px ${JUA}`;
-  const lh = size * scale * 1.05, w = Math.max(...lines.map(([t]) => m.measureText(t).width)), border = 3 * scale;
-  const out = canvas(Math.ceil(w + border * 4), Math.ceil(lh * lines.length + border * 4)), ctx = out.getContext('2d');
-  ctx.font = `${size * scale}px ${JUA}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
-  lines.forEach(([t, color], i) => {
-    const y = border * 2 + i * lh;
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = border * 2; ctx.strokeText(t, out.width / 2, y);
-    ctx.fillStyle = color; ctx.fillText(t, out.width / 2, y);
-  });
+function textSticker(lines, scale) {
+  const m = canvas(10, 10).getContext('2d'), border = 3 * scale;
+  const font = (size) => `${size * scale}px ${JUA}`, lh = (size) => size * scale * 1.05;
+  const w = Math.max(...lines.map(([t, , size]) => { m.font = font(size); return m.measureText(t).width; }));
+  const out = canvas(Math.ceil(w + border * 4), Math.ceil(lines.reduce((sum, l) => sum + lh(l[2]), 0) + border * 4)), ctx = out.getContext('2d');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = border * 2;
+  let y = border * 2;
+  lines.forEach(([t, color, size]) => { ctx.font = font(size); ctx.strokeText(t, out.width / 2, y); ctx.fillStyle = color; ctx.fillText(t, out.width / 2, y); y += lh(size); });
   return out;
+}
+
+// The face sticker, wearing its hat if there is one. `room` is the free space kept around it for the hat.
+async function faceSticker(S) {
+  const f = faceLayout(), t = f.hat, room = 60;
+  const piece = canvas(Math.round((f.w + room * 2) * S), Math.round((f.h + room * 2) * S)), ctx = piece.getContext('2d');
+  const face = await loadImg(stickerSrc()), hat = t && await svgImage(hatSvg(t.fit, Math.ceil(t.w * S)));
+  const drawHat = (art, pad) => {
+    ctx.save(); ctx.translate(t.x + t.ox, t.y + t.oy); ctx.rotate((t.r * Math.PI) / 180);
+    ctx.drawImage(art, -t.ox - pad, -t.oy - pad, t.w + pad * 2, t.h + pad * 2); ctx.restore();
+  };
+  ctx.scale(S, S); ctx.translate(room, room);
+  if (t) { const cut = dieCut(hat, t.w * S, t.h * S, 1.8 * S); drawHat(cut.c, cut.pad / S); }
+  ctx.drawImage(face, 0, 0, f.w, f.h);
+  if (t) drawHat(hat, 0);
+  return { piece, w: f.w + room * 2, h: f.h + room * 2, room };
 }
 
 async function svgImage(svg) {
@@ -221,23 +234,18 @@ async function svgImage(svg) {
 
 // Draws the stickers in case units; `S` = pixels per case unit (for crisp rendering).
 async function stickers(ctx, S) {
-  for (const it of ITEMS) {
-    if (it.kind !== 'sticker' || !state.deco.stickers[it.id]) continue;
+  const on = ITEMS.filter((it) => it.kind === 'sticker' && it.id !== 'bori' && state.deco.stickers[it.id]);
+  if (wearsFace(state.deco)) on.push(ITEMS.find((it) => it.id === 'bori'));
+  for (const it of on) {
     const [x, y, r] = it.pos;
     let piece = null, pw = 0, ph = 0, ox = 0, oy = 0;
     try {
       if (it.id === 'bori') {
-        const img = await loadImg(stickerSrc());
-        pw = 64; ph = Math.min(80, (img.height / img.width) * 64);
-        piece = canvas(Math.round(pw * S), Math.round(ph * S));
-        piece.getContext('2d').drawImage(img, 0, 0, piece.width, piece.height);
+        const f = await faceSticker(S);
+        piece = f.piece; pw = f.w; ph = f.h; ox = oy = -f.room;
       } else if (it.id === 'letter' || it.id === 'greeting') {
-        const name = petName(), text = `${name} 여행 중`;
-        const lines = it.id === 'letter' ? [[text, '#E8577A']] : greeting(state.pet.species);
-        const size = it.id === 'letter' ? 30 * Math.min(1, 7 / text.length) : 25;
-        piece = textSticker(lines, size, S); pw = piece.width / S; ph = piece.height / S; ox = -3; oy = -3;
-        const room = 150 - x - ox + 6; // like the app: may peek a little past the edge, never run off
-        if (pw > room) { ph *= room / pw; pw = room; }
+        piece = textSticker(it.id === 'letter' ? lettering(petName()) : greeting(state.pet.species), S);
+        pw = piece.width / S; ph = piece.height / S; ox = oy = -6;
       } else {
         const m = it.art.match(/<svg width="(\d+)" height="(\d+)"/);
         pw = +m[1]; ph = +m[2];

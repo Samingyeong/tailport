@@ -152,3 +152,26 @@ export async function makeSticker(photoDataUrl) {
     return { src: roundSticker(img).toDataURL('image/png'), cut: false };
   }
 }
+
+// Where the head is on a finished sticker, as fractions of its size, so a hat can sit on it.
+// x: middle of the head · y: top of the skull there (between the ears, not the ear tips) · w: head width.
+export async function headOf(sticker) {
+  const img = await loadImage(sticker.src), W = 120, H = Math.max(1, Math.round((120 * img.naturalHeight) / img.naturalWidth));
+  const ar = img.naturalHeight / img.naturalWidth;
+  if (!sticker.cut) return { ar, x: 0.5, y: 0.03, w: 0.62 };
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, W, H);
+  const a = ctx.getImageData(0, 0, W, H).data, solid = (x, y) => a[(y * W + x) * 4 + 3] > 128;
+  const rows = [];
+  for (let y = Math.round(H * 0.16); y < H * 0.34; y++) {
+    let l = -1, r = -1;
+    for (let x = 0; x < W; x++) if (solid(x, y)) { if (l < 0) l = x; r = x; }
+    if (l >= 0) rows.push({ mid: (l + r) / 2, w: r - l });
+  }
+  if (!rows.length) return { ar, x: 0.5, y: 0.05, w: 0.6 };
+  const med = (k) => rows.map((v) => v[k]).sort((p, q) => p - q)[rows.length >> 1];
+  const x = Math.round(med('mid')), border = 0.045 * Math.max(W, H) + 2;
+  let y = 0;
+  while (y < H * 0.4 && !solid(x, y)) y++;
+  return { ar, x: x / W, y: (y + border) / H, w: Math.max(0.3, (med('w') - border * 2) / W) };
+}

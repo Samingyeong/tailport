@@ -16,7 +16,7 @@
 | 09 여권 홈 | `#/home` | 정보면·도장·꾸미기·자랑하기, 실물 여권(개발 중 안내), 설문 |
 | 10 정보면 | `#/data` | 정보 고치기, 처음부터 다시 만들기 |
 | 11 도장 | `#/stamps` | 첫 여권 · 첫 꾸미기 · 첫 자랑 · 테스터 · 설문 |
-| 20·22 여권 꾸미기 | `#/deco` | 케이스·참·스티커·새해 히든. 테스터면 전부 무료 |
+| 20·22 여권 꾸미기 | `#/deco` | 케이스·참·스티커·모자·새해 히든. 모자는 얼굴 스티커의 머리에 자동으로 맞고, 끌어서 옮길 수 있어요. 테스터면 전부 무료 |
 | 21 테스터 혜택 | `#/unlock` | 초대 코드 입력 (1.31까지) |
 | 자랑하기 | `#/share` | 여권이 열리는 6초 스토리 영상(MP4, 720×1280)을 폰에서 바로 만들기 → 공유 시트(Instagram → 스토리) / 영상 저장 |
 | 설문 | `#/survey` | 5문항 → 답변 보내기 |
@@ -65,6 +65,7 @@ python -m http.server 8000
 - `js/birth.js`, `js/survey.js` — 생일 선택과 설문 분기
 - `js/photo.js`, `js/heic-worker.js` — 기본 디코더가 열지 못한 HEIC/HEIF는 [heic-to](https://github.com/hoppergee/heic-to) 1.6.7을 필요할 때 불러와 기기에서 변환해요. 첫 변환에는 인터넷 연결이 필요해요. 사진 원본은 전송하지 않아요.
 - `js/passport.js` — 여권 표지, 열리는 애니메이션, 꾸민 케이스
+- `js/items.js` — 아이템 목록과 스티커 자리, `js/newyear.js` — 새해 아이템·모자 그림(SVG)
 - `js/story.js` — 스토리 장면을 프레임별로 그리기(표지 꾸미기·스티커 포함)
 - `js/video.js` — 프레임을 MP4로 만들기: WebCodecs + [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)(MIT) → 안 되면 MediaRecorder → 그래도 안 되면 PNG
   - 인스타 스토리는 GIF를 움직이게 보여 주지 않아서 MP4로 만들어요.

@@ -1,5 +1,5 @@
 // App state, kept in localStorage on the tester's own phone.
-import { CONFIG } from './config.js?v=12';
+import { CONFIG } from './config.js?v=13';
 
 const KEY = 'tailport.v1';
 
@@ -23,7 +23,7 @@ const fresh = () => ({
   care: { allergies: [], allergyOther: '', meals: 2, gram: 60, meds: [], note: '' },
   issuedAt: null,
   passportNo: null,
-  deco: { case: 'navy', charm: 'none', stickers: {}, bought: {} },
+  deco: { case: 'navy', charm: 'none', hat: 'none', hatFit: {}, stickers: {}, bought: {} },
   tester: null,
   stamps: {},
   survey: null,
@@ -42,10 +42,13 @@ function load() {
 }
 
 // Items from past seasons. Anyone still wearing one goes back to the plain passport.
-const RETIRED = ['knit', 'tree', 'candy', 'santa', 'gift', 'merry'];
+const RETIRED = ['knit', 'tree', 'candy', 'santa', 'gift', 'merry', 'soup', 'gat'];
 function dropRetired(s) {
   if (RETIRED.includes(s.deco.case)) s.deco.case = 'navy';
   if (RETIRED.includes(s.deco.charm)) s.deco.charm = 'none';
+  if (s.deco.case === 'sunrise') s.deco.case = 'moon'; // redrawn New Year items
+  if (s.deco.stickers.soup) s.deco.stickers.plum = true;
+  if (s.deco.stickers.gat && s.deco.hat === 'none') s.deco.hat = 'gat'; // was a sticker, now a real hat
   RETIRED.forEach((id) => { delete s.deco.stickers[id]; });
   return s;
 }
