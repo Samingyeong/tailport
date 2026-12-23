@@ -1,8 +1,8 @@
 // Passport pieces: the cover, the opening animation, and the decorated case.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=14';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=15';
 import { PREVIEW } from './art.js';
 import { ITEMS, greeting, lettering, linesHtml, hatSvg, wearsFace } from './items.js';
-import { esc, PAW } from './ui.js';
+import { esc, PAW } from './ui.js?v=15';
 
 export const NAVY = '#1E2C5A', FOIL = '#CDBB86';
 const MONO = "'IBM Plex Mono', ui-monospace, monospace";

@@ -1,17 +1,17 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js?v=14';
+import { CONFIG } from './config.js?v=15';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=14';
+} from './store.js?v=15';
 import { ITEMS, SEASON, isOn, wearsFace } from './items.js';
-import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=14';
+import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=15';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=15';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
-import { birthFromParts } from './birth.js';
+import { birthFromParts, birthOptions } from './birth.js?v=15';
 import { readPhoto } from './photo.js';
 import { headOf, makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=14';
+import { makeStoryVideo } from './video.js?v=15';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
@@ -61,35 +61,46 @@ S.welcome = () => {
 
 // Store the precision the guardian chose: YYYY, YYYY-MM, YYYY-MM-DD or empty.
 function birthFields(value) {
-  const now = new Date(), [year, month, day] = value.split('-').map(Number);
-  const yearMax = now.getFullYear();
-  const monthMax = year === yearMax ? now.getMonth() + 1 : 12;
-  const dayMax = year === yearMax && month === monthMax ? now.getDate() : new Date(year, month, 0).getDate();
-  const part = (key, title, current, max, enabled) => {
-    const options = Array.from({ length: key === 'year' ? max - 1899 : max }, (_, i) => {
-      const n = key === 'year' ? max - i : i + 1;
-      return `<option value="${n}" ${n === current ? 'selected' : ''}>${n}${title}</option>`;
-    }).join('');
+  const [year, month, day] = value.split('-').map(Number);
+  const part = (key, title, current, enabled) => {
     const label = key === 'year' ? '연도' : title;
-    return `<select class="input" aria-label="태어난 ${label}" data-birth="${key}" ${enabled ? '' : 'disabled'}><option value="">${label} 선택</option>${options}</select>`;
+    return `<button type="button" class="input pick-field${current ? '' : ' empty'}" data-act="birth-open" data-v="${key}" aria-haspopup="dialog" aria-label="태어난 ${label}, ${current ? current + title : '선택 안 함'}" ${enabled ? '' : 'disabled'}><span>${current ? current + title : label}</span>${icon(P.down, 16, '#8B95A1', '2.2')}</button>`;
   };
   return `<div class="field" role="group" aria-label="생년월일">
     <span class="label">생년월일 <span class="muted">· 선택</span></span>
     <div class="birth-fields">
-      ${part('year', '년', year, yearMax, true)}
-      ${part('month', '월', month, monthMax, year)}
-      ${part('day', '일', day, dayMax, month)}
+      ${part('year', '년', year, true)}
+      ${part('month', '월', month, year)}
+      ${part('day', '일', day, month)}
     </div>
     <span class="hint">정확한 생일을 모르면 연도나 연월까지만 골라도 돼요.</span>
   </div>`;
 }
 
-function changeBirth(el) {
-  const values = [...app.querySelectorAll('[data-birth]')].map(field => Number(field.value));
-  state.pet.birth = birthFromParts(...values);
-  save();
-  rerender();
-  app.querySelector(`[data-birth="${el.dataset.birth}"]`)?.focus({ preventScroll: true });
+// One sheet for the three parts: choosing a year moves on to the month, then the day.
+let birthStep = 'year';
+function birthSheetBody() {
+  const [year, month, day] = state.pet.birth.split('-').map(Number), now = new Date();
+  const steps = [['year', '년', '연도', year, true], ['month', '월', '월', month, year], ['day', '일', '일', day, month]];
+  const current = { year, month, day }[birthStep];
+  const choices = birthOptions(birthStep, year, month, now);
+  const unit = birthStep === 'year' ? '' : birthStep === 'month' ? '월' : '';
+  return `<h2>${{ year: '몇 년에 태어났나요?', month: '몇 월에 태어났나요?', day: '며칠에 태어났나요?' }[birthStep]}</h2>
+    <div class="seg birth-steps">${steps.map(([k, t, label, v, on]) => `<button data-act="birth-step" data-v="${k}" aria-pressed="${k === birthStep}" ${on ? '' : 'disabled'}>${v ? v + t : label}</button>`).join('')}</div>
+    <div class="birth-grid ${birthStep}">${choices.map((n) => `<button data-act="birth-pick" data-v="${n}" aria-pressed="${n === current}">${n}${unit}</button>`).join('')}</div>
+    <div class="btns">${year ? `<button class="btn primary" data-act="birth-done">${day ? '완료' : month ? '월까지만 알아요' : '연도까지만 알아요'}</button><button class="btn text" data-act="birth-clear">생일 지우기</button>` : '<button class="btn text" data-act="sheet-close">잘 모르겠어요</button>'}</div>`;
+}
+function drawBirthSheet(focus) {
+  const box = document.querySelector('#sheet-root [data-birth-sheet]');
+  if (!box) return;
+  box.innerHTML = birthSheetBody();
+  const grid = box.querySelector('.birth-grid'), on = grid.querySelector('[aria-pressed="true"]');
+  if (on) grid.scrollTop = on.offsetTop - grid.offsetTop - grid.clientHeight / 2 + on.offsetHeight / 2;
+  if (focus) (on || grid.firstElementChild)?.focus({ preventScroll: true });
+}
+function closeBirthSheet() {
+  closeSheet();
+  app.querySelector(`[data-act="birth-open"][data-v="${birthStep}"]`)?.focus({ preventScroll: true });
 }
 
 S.pet = (q) => {
@@ -639,6 +650,23 @@ const setPath = (path, v) => { const ks = path.split('.'); let o = state; while 
 const getPath = (path) => path.split('.').reduce((o, k) => o[k], state);
 
 const A = {
+  'birth-open': (el) => {
+    birthStep = el.dataset.v;
+    openSheet('<div data-birth-sheet class="birth-sheet"></div>', { label: '생년월일 고르기' });
+    drawBirthSheet();
+  },
+  'birth-step': (el) => { birthStep = el.dataset.v; drawBirthSheet(true); },
+  'birth-pick': (el) => {
+    const parts = state.pet.birth.split('-').map(Number), at = ['year', 'month', 'day'].indexOf(birthStep);
+    parts[at] = +el.dataset.v;
+    state.pet.birth = birthFromParts(...parts);
+    save(); rerender();
+    if (birthStep === 'day') return closeBirthSheet();
+    birthStep = birthStep === 'year' ? 'month' : 'day';
+    drawBirthSheet(true);
+  },
+  'birth-done': () => closeBirthSheet(),
+  'birth-clear': () => { state.pet.birth = ''; birthStep = 'year'; save(); rerender(); closeBirthSheet(); },
   species: (el) => { state.pet.species = el.dataset.v; save(); rerender(); },
   sex: (el) => { state.pet.sex = el.dataset.v; save(); rerender(); },
   neut: () => { state.pet.neut = !state.pet.neut; save(); rerender(); },
@@ -871,7 +899,6 @@ app.addEventListener('keydown', (e) => {
 });
 app.addEventListener('change', async (e) => {
   const el = e.target;
-  if (el.dataset.birth) return changeBirth(el);
   if (el.dataset.photo === undefined || !el.files?.[0] || photoJob.status) return;
   const file = el.files[0], route = location.hash;
   photoJob.status = '사진을 불러오고 있어요…';

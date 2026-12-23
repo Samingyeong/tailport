@@ -196,8 +196,24 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .story-box .stage-wrap { position: absolute; inset: 0; display: grid; place-items: center; }
 
 .birth-fields { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 7px; }
-.birth-fields select { min-width: 0; padding: 0 6px; font-size: 16px; }
-.birth-fields select:disabled { opacity: .62; }
+.pick-field { min-width: 0; padding: 0 12px 0 14px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 4px; text-align: left; white-space: nowrap; }
+.pick-field svg { flex: none; }
+.pick-field.empty { color: var(--ink3); }
+.pick-field:active { background: var(--green-weak); }
+.pick-field:disabled { opacity: .55; cursor: not-allowed; }
+.birth-sheet { width: 100%; display: grid; gap: 14px; }
+.birth-steps { width: 100%; }
+.birth-steps button:disabled { opacity: .45; cursor: not-allowed; }
+.birth-grid { display: grid; gap: 8px; align-content: start; height: min(262px, 42dvh); overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding: 3px; }
+.birth-grid.year { grid-template-columns: repeat(4, 1fr); }
+.birth-grid.month { grid-template-columns: repeat(3, 1fr); }
+.birth-grid.day { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.birth-grid button { height: 48px; border: 0; border-radius: 14px; background: #F4F6F8; font-size: 16px; font-weight: 600; padding: 0; }
+.birth-grid.month button { height: 56px; }
+.birth-grid::-webkit-scrollbar { display: none; }
+.birth-grid.day button { background: none; border-radius: 50%; height: auto; aspect-ratio: 1; max-height: 48px; }
+.birth-grid button:active { background: var(--green-pane); }
+.birth-grid button[aria-pressed="true"] { background: var(--green); color: #FFFFFF; }
 .photo-note { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 13px; color: var(--ink2); text-align: center; }
 .survey-context { margin: 0 0 8px; font-size: 15px; line-height: 1.55; color: var(--green-dark); background: var(--green-weak); padding: 12px 15px; border-radius: 14px; }
 .scale-ends { margin-top: -5px; }

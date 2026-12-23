@@ -1,7 +1,7 @@
 // Run with node --test tests/onboarding.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { birthFromParts } from '../js/birth.js';
+import { birthFromParts, birthOptions } from '../js/birth.js';
 import { fmtBirth, age, ensurePassportNo, state } from '../js/store.js';
 import { questions, answerLines, SURVEY_VERSION } from '../js/survey.js';
 
@@ -53,4 +53,15 @@ test('saved v1 responses retain their own prompts', () => {
   assert.match(lines[1], /마음에 든/);
   assert.match(lines[1], /꾸미기/);
   assert.match(lines[4], /추천/);
+});
+
+test('birth choices never offer a future date and keep old saved years', () => {
+  const at = new Date(2026, 1, 10), n = (...a) => birthOptions(...a, at).length;
+  assert.equal(birthOptions('year', NaN, NaN, at)[0], 2026);
+  assert.equal(n('year', NaN, NaN), 40);
+  assert.equal(birthOptions('year', 1950, NaN, at).at(-1), 1950);
+  assert.equal(n('month', 2026, NaN), 2);
+  assert.equal(n('month', 2025, NaN), 12);
+  assert.equal(n('day', 2026, 2), 10);
+  assert.equal(n('day', 2024, 2), 29);
 });
