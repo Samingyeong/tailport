@@ -1,9 +1,9 @@
 // Passport pieces: the opening animation and the decorated case. The printed art itself lives in booklet.js.
-import { state, petName } from './store.js?v=17';
+import { state, petName } from './store.js?v=18';
 import { PREVIEW } from './art.js';
-import { ITEMS, greeting, lettering, linesHtml, hatSvg, wearsFace } from './items.js?v=17';
-import { esc } from './ui.js?v=17';
-import { photoSrc, pageSvg, dataPieces, requestPieces, crestSvg, model, mrzLines, BLUE } from './booklet.js?v=17';
+import { ITEMS, greeting, lettering, linesHtml, hatSvg, wearsFace } from './items.js?v=18';
+import { esc } from './ui.js?v=18';
+import { photoSrc, pageSvg, dataPieces, requestPieces, crestSvg, model, mrzLines, BLUE } from './booklet.js?v=18';
 
 export { photoSrc, mrzLines };
 const item = (id) => ITEMS.find((x) => x.id === id);

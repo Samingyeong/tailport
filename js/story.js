@@ -1,10 +1,10 @@
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
-import { state, petName } from './store.js?v=17';
-import { CONFIG } from './config.js?v=17';
-import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js?v=17';
-import { stickerSrc, faceLayout, SEAL } from './passport.js?v=17';
-import { FONT, FOIL, BLUE, toCanvas, dataPieces, requestPieces, coverPieces, crestSvg, loadFonts, model } from './booklet.js?v=17';
+import { state, petName } from './store.js?v=18';
+import { CONFIG } from './config.js?v=18';
+import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js?v=18';
+import { stickerSrc, faceLayout, SEAL } from './passport.js?v=18';
+import { FONT, FOIL, BLUE, toCanvas, dataPieces, requestPieces, coverPieces, crestSvg, loadFonts, model } from './booklet.js?v=18';
 
 const SANS = FONT.s, DISPLAY = FONT.d, STICKER = "'Bagel Fat One', sans-serif";
 const PAW_PATH = 'M7.5 17.2c0-3.3 2.6-6.4 5.2-6.4s5.4 3.1 4.9 6.4c-.3 2.1-2.6 2.6-4.8 1.6-2.1 1-5.3 1-5.3-1.6z';

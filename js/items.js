@@ -2,7 +2,7 @@
 // To change the season, swap SEASON and SEASON_ITEMS here. Both the app and the story video draw from this file.
 import { ITEMS as BASE } from './art.js';
 import { moonCase, hanbokCase, POUCH, LAMB, PLUM, HATS } from './newyear.js';
-import { coverSvg } from './booklet.js?v=17';
+import { coverSvg } from './booklet.js?v=18';
 
 export const SEASON = { tab: '새해', name: '새해 히든', stamp: '2027' };
 

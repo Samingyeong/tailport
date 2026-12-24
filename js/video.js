@@ -2,7 +2,7 @@
 // 1st choice: WebCodecs H.264 + mp4-muxer (fast, exact frames).
 // 2nd: MediaRecorder on the canvas (real time, mp4 on Safari, webm/mp4 on Chrome).
 // Last: a still PNG of the open passport.
-import { buildScene, drawFrame, drawStory, canvasBlob, DURATION, FPS } from './story.js?v=17';
+import { buildScene, drawFrame, drawStory, canvasBlob, DURATION, FPS } from './story.js?v=18';
 
 const MUXER = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/+esm';
 const W = 720, H = 1280;

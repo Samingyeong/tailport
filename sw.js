@@ -1,8 +1,8 @@
 // Tailport service worker: app shell is cached on install, fonts are cached as they load.
-const VERSION = 'tailport-v17';
+const VERSION = 'tailport-v18';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css?v=17',
-  'js/app.js?v=17', 'js/art.js', 'js/items.js?v=17', 'js/booklet.js?v=17', 'js/newyear.js', 'js/config.js?v=17', 'js/store.js?v=17', 'js/passport.js?v=17', 'js/story.js?v=17', 'js/ui.js?v=17', 'js/cutout.js', 'js/birth.js?v=17', 'js/photo.js', 'js/survey.js', 'js/heic-worker.js', 'js/video.js?v=17',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css?v=18',
+  'js/app.js?v=18', 'js/art.js', 'js/items.js?v=18', 'js/booklet.js?v=18', 'js/newyear.js', 'js/config.js?v=18', 'js/store.js?v=18', 'js/passport.js?v=18', 'js/story.js?v=18', 'js/ui.js?v=18', 'js/cutout.js', 'js/birth.js?v=18', 'js/photo.js', 'js/survey.js', 'js/heic-worker.js', 'js/video.js?v=18',
   'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png', 'sample-pet.jpg',
 ];
 

@@ -1,18 +1,18 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js?v=17';
+import { CONFIG } from './config.js?v=18';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=17';
-import { ITEMS, SEASON, isOn, wearsFace } from './items.js?v=17';
-import { esc, icon, P, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=17';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=17';
-import { pageSvg, dataPieces, model, SAMPLE, STAMP_ART, stampSvg, stampFrame } from './booklet.js?v=17';
+} from './store.js?v=18';
+import { ITEMS, SEASON, isOn, wearsFace } from './items.js?v=18';
+import { esc, icon, P, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=18';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=18';
+import { pageSvg, dataPieces, model, SAMPLE, STAMP_ART, stampSvg, stampFrame } from './booklet.js?v=18';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
-import { birthFromParts, birthOptions } from './birth.js?v=17';
+import { birthFromParts, birthOptions } from './birth.js?v=18';
 import { readPhoto } from './photo.js';
 import { headOf, makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=17';
+import { makeStoryVideo } from './video.js?v=18';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
@@ -29,6 +29,25 @@ const priceOf = (it) => (isFree(it) ? 0 : it.price);
 // ---------- local UI state per screen ----------
 const ui = { decoTab: 'c', draft: null, codeInput: '', codeErr: '', codeOk: false, surveyStep: 1, answers: {}, story: null, storyKey: '', storyProgress: 0 };
 
+// The invite in the link counts once the passport is issued.
+function acceptInvite() {
+  if (!state.pendingCode) return;
+  const r = checkCode(state.pendingCode);
+  if (r.ok && !state.tester) { state.tester = { code: r.code, at: Date.now() }; stamp('tester'); track('tester', { code: r.code, via: 'link' }); }
+  delete state.pendingCode; save();
+}
+
+// ---------- the way through: make, decorate, tell us ----------
+function nextStep() {
+  const name = esc(petName());
+  if (!state.stamps.deco) return { at: 2, t: `이제 ${name} 여권을 꾸며 볼까요?`, s: isTester() ? '모자, 스티커, 새해 한복까지 전부 무료예요' : '케이스랑 스티커를 골라 보세요', href: '#/deco', cta: '꾸미러 가기', ic: P.brush };
+  if (!state.survey) return { at: 3, t: '써 보니 어땠는지 들려주세요', s: '질문 5개, 2분이면 끝나요. 읽고 바로 고칠게요', href: '#/survey', cta: '의견 남기기', ic: P.chat };
+  return null;
+}
+function steps(at) {
+  return `<ol class="steps" aria-label="진행 단계">${['만들기', '꾸미기', '의견'].map((x, i) => `<li class="${i + 1 < at ? 'done' : i + 1 === at ? 'now' : ''}"${i + 1 === at ? ' aria-current="step"' : ''}><span>${i + 1 < at ? icon(P.check, 13, 'currentColor', '3') : i + 1}</span>${x}</li>`).join('')}</ol>`;
+}
+
 // ---------- screens ----------
 const S = {};
 
@@ -43,7 +62,7 @@ S.welcome = () => {
   </div>
   <div class="bottom">
     <a class="btn cream" href="#/pet">여권 만들기</a>
-    <p class="hint">${code ? `초대받으셨네요! 꾸미기가 전부 무료예요.` : '가입 없이 바로 만들어요. 정보는 이 휴대폰에만 저장돼요.'}</p>
+    <p class="hint">${code ? `초대받으셨네요! 꾸미기가 전부 무료예요.` : '가입 없이 써요. 정보는 이 휴대폰에만 저장돼요.'}</p>
   </div>
 </div>`;
 };
@@ -237,8 +256,20 @@ S.issued = () => `<div class="scr green fill">
   <div class="hero-stage">${openingStage()}</div>
   <button class="ghost" data-act="replay">${icon(P.replay, 17)}다시 펼치기</button>
   <div class="bottom">
-    <a class="btn cream" href="#/share">${icon(P.insta, 20)}스토리에 자랑하기</a>
+    <a class="btn cream" href="#/deco">${icon(P.brush, 20)}이제 꾸미러 가기</a>
     <a class="btn text" href="#/home">여권 보러 가기</a>
+  </div>
+</div>`;
+
+// Right after decorating: show the result and lead on to the last step.
+S.dressed = () => `<div class="scr green fill">
+  ${topbar({ back: '#/home', label: '닫기', close: true })}
+  <div class="hero-copy" style="padding-top:0">${steps(3)}<h1>${esc(petName())} 여권 완성!</h1></div>
+  <div class="dressed">${decoratedScene(app.clientWidth - 40, 250, state.deco)}</div>
+  <p class="sub" style="text-align:center">마지막으로 써 본 느낌만 들려주세요.<br>질문 5개, 2분이면 끝나요.</p>
+  <div class="bottom">
+    <a class="btn cream" href="#/survey">${icon(P.chat, 20)}의견 남기기</a>
+    <a class="btn text" href="#/share">${icon(P.insta, 18)}먼저 스토리에 자랑하기</a>
   </div>
 </div>`;
 
@@ -262,17 +293,18 @@ function installHint() {
 S.home = () => {
   const n = Object.keys(state.stamps).length, name = esc(petName());
   const row = (attrs, ic, title, sub, tag = 'a') => `<${tag} class="line" ${attrs}>${icon(ic, 23, 'currentColor', '1.7')}<span class="t">${title}<span class="s">${sub}</span></span>${icon(P.chev, 17, 'currentColor')}</${tag}>`;
+  const next = nextStep();
   return `<div class="scr home">
   <section class="green">
     <header class="topbar"><span class="word">Tailport</span><button class="ghost" data-act="replay">${icon(P.replay, 17)}다시 펼치기</button></header>
     <h1>${name}의 여권</h1>
     ${openingStage()}
   </section>
-  <div class="duo"><a class="btn weak" href="#/deco">${icon(P.brush, 20)}꾸미기</a><a class="btn primary" href="#/share">${icon(P.insta, 20)}자랑하기</a></div>
+  ${next ? `<section class="next">${steps(next.at)}<h2>${next.t}</h2><p>${next.s}</p><a class="btn primary" href="${next.href}">${icon(next.ic, 20)}${next.cta}</a></section>` : ''}
   <nav class="lines" aria-label="여권 메뉴">
     ${row('href="#/data"', P.doc, '정보면', '밥, 약, 못 먹는 것까지 한 번에')}
     ${row('href="#/stamps"', P.stamp, '도장', `${STAMPS.length}개 중 ${n}개 모았어요`)}
-    ${state.survey ? '' : row('href="#/survey"', P.chat, '써 보니 어땠나요?', '질문 5개, 2분이면 끝나요')}
+    ${state.survey || next?.at === 3 ? '' : row('href="#/survey"', P.chat, '써 보니 어땠나요?', '질문 5개, 2분이면 끝나요')}
     ${row('data-act="goods"', P.tag, '실물 여권', '아직 만드는 중이에요', 'button')}
   </nav>
   ${testerBanner()}
@@ -334,12 +366,6 @@ function decoTile(it, d) {
   return `<button class="shop-tile" data-act="deco-pick" data-v="${it.id}" aria-pressed="${on}"><span class="th">${itemThumb(it)}</span><span class="nm">${esc(itemName(it))}</span><span style="display:inline-flex;align-items:center;gap:4px">${badge}</span></button>`;
 }
 
-// Fine-tuning for the hat: heads differ, so the automatic fit can be nudged.
-function hatTools() {
-  const b = (v, label, txt) => `<button data-act="hat-fit" data-v="${v}" aria-label="${label}">${txt}</button>`;
-  return `<div class="hat-tools" role="group" aria-label="모자 맞추기"><span>모자는 끌어서 이동</span>${b('small', '모자 작게', icon(P.minus, 18))}${b('big', '모자 크게', icon(P.plus, 18))}${b('left', '왼쪽으로 기울이기', icon(P.replay, 18))}${b('right', '오른쪽으로 기울이기', icon(P.turn, 18))}${b('reset', '모자 위치 처음대로', '처음대로')}</div>`;
-}
-
 S.deco = () => {
   if (!ui.draft) ui.draft = JSON.parse(JSON.stringify(state.deco));
   const d = ui.draft, tab = ui.decoTab, tester = isTester();
@@ -359,7 +385,6 @@ S.deco = () => {
   return `<div class="scr" style="gap:10px">
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
   <div class="pv" aria-label="꾸민 여권 미리보기">${decoratedScene(document.getElementById('app').clientWidth - 40, 234, d)}</div>
-  ${d.hat !== 'none' ? hatTools() : ''}
   <div class="tabs" role="tablist" aria-label="아이템 종류">${tabBtn('c', '케이스')}${tabBtn('h', '참')}${tabBtn('s', '스티커')}${tabBtn('t', '모자')}${tabBtn('x', SEASON.tab)}</div>
   ${testerBanner()}
   <div class="shop-grid" role="tabpanel">${grid}</div>
@@ -417,6 +442,7 @@ S.share = () => {
   <div style="display:grid;gap:6px"><h1>${esc(petName())} 여권 자랑하기</h1><p class="sub">여권이 펼쳐지는 6초 영상이에요.</p></div>
   ${inApp() ? `<div class="install" style="background:#FFF4D6">${icon(P.share, 20, '#8A5A0B')}<div style="flex:1"><b>앱 안 브라우저에서는 영상 공유가 안 될 수 있어요</b><br>오른쪽 위 ⋯ 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요.</div></div>` : ''}
   <div style="display:grid;place-items:center"><div class="story-box">${preview}</div></div>
+  ${state.stamps.share && !state.survey ? `<a class="line after-share" href="#/survey">${icon(P.chat, 23, 'currentColor', '1.7')}<span class="t">마지막으로 의견 들려주세요<span class="s">질문 5개, 2분이면 끝나요</span></span>${icon(P.chev, 17, 'currentColor')}</a>` : ''}
   <button class="chip" data-act="copy-tag" style="justify-self:center;height:40px;background:#fff">${icon(P.copy, 16)}${esc(CONFIG.hashtag)} 복사</button>
   <div class="sticky-bottom">
     <button class="btn primary" data-act="share-story" ${ready ? '' : 'aria-disabled="true"'}>${icon(P.insta, 20)}인스타 스토리에 올리기</button>
@@ -447,7 +473,7 @@ S.survey = () => {
   ${q.context ? `<p class="survey-context">${esc(q.context)}</p>` : ''}
   ${body}
   ${q.type === 'text' ? '<p class="hint" style="margin:0">한 줄만 적어도 좋아요. 답하기 어렵다면 비워 두고 넘어가세요.</p>' : ''}
-  <div class="sticky-bottom"><button class="btn primary" data-act="survey-next" ${ready ? '' : 'aria-disabled="true"'}>${i === Q.length ? (CONFIG.surveyEndpoint ? '답변 보내기' : '작성 완료') : '다음'}</button></div>
+  <div class="sticky-bottom"><button class="btn primary" data-act="survey-next" ${ready ? '' : 'aria-disabled="true"'}>${i === Q.length ? '답변 보내기' : '다음'}</button></div>
 </div>`;
 };
 
@@ -468,6 +494,16 @@ S.thanks = () => {
 </div>`;
 };
 
+// ---------- bottom menu ----------
+// Always there once the passport exists, so no screen has to be left with the back button first.
+const TABS = [['home', '여권', P.doc], ['deco', '꾸미기', P.brush], ['share', '자랑하기', P.insta], ['survey', '의견', P.chat]];
+function tabbar(name) {
+  if (!['home', 'deco', 'share', 'data', 'stamps', 'unlock'].includes(name)) return '';
+  const on = { data: 'home', stamps: 'home', unlock: 'deco' }[name] || name;
+  const todo = !state.stamps.deco ? 'deco' : !state.survey ? 'survey' : '';
+  return `<nav class="tabbar" aria-label="메뉴">${TABS.map(([id, txt, ic]) => `<a href="#/${id === 'survey' && state.survey ? 'thanks' : id}"${id === on ? ' aria-current="page"' : ''}><span class="${id === todo && id !== on ? 'todo' : ''}">${icon(ic, 23, 'currentColor', id === on ? '2.1' : '1.7')}</span>${txt}</a>`).join('')}</nav>`;
+}
+
 // ---------- routing ----------
 const FLOW = ['pet', 'photo', 'profile', 'care'];
 function parse() {
@@ -480,23 +516,24 @@ let lastRoute = '';
 function render(keepScroll = false) {
   const r = parse();
   if (!S[r.name]) return go(issued() ? '#/home' : '#/welcome');
-  const after = ['issued', 'home', 'data', 'stamps', 'deco', 'unlock', 'share', 'survey', 'thanks'];
+  const after = ['issued', 'dressed', 'home', 'data', 'stamps', 'deco', 'unlock', 'share', 'survey', 'thanks'];
   if (!issued() && after.includes(r.name)) return go('#/welcome');
   if (issued() && (r.name === 'welcome' || (FLOW.includes(r.name) && !r.q.edit))) return go('#/home');
   const key = location.hash;
   const fresh = key !== lastRoute;
   const y = window.scrollY;
   if (fresh) {
-    if (r.name !== 'deco') ui.draft = null;
     if (r.name !== 'photo') photoJob.error = '';
     if (r.name === 'share') prepareStory();
   }
-  app.innerHTML = S[r.name](r.q);
+  const bar = tabbar(r.name);
+  app.innerHTML = S[r.name](r.q) + bar;
+  app.classList.toggle('has-tabs', !!bar);
   if (keepScroll && key === lastRoute) { app.firstElementChild.style.animation = 'none'; window.scrollTo(0, y); } else window.scrollTo(0, 0);
   lastRoute = key;
   fitStages(app);
-  document.querySelector('meta[name="theme-color"]').content = ['welcome', 'home', 'issued'].includes(r.name) ? '#0D4633' : r.name === 'stamps' || r.name === 'thanks' ? '#FFFFFF' : '#F4F5F7';
-  document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
+  document.querySelector('meta[name="theme-color"]').content = ['welcome', 'home', 'issued', 'dressed'].includes(r.name) ? '#0D4633' : r.name === 'stamps' || r.name === 'thanks' ? '#FFFFFF' : '#F4F5F7';
+  document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', dressed: '꾸미기 완성', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
   if (fresh) track('view', { s: r.name });
   if (fresh && r.name === 'photo') warmUp();
   if (fresh && state.photo && !stickerJob.busy && ['photo', 'deco', 'home', 'unlock'].includes(r.name)) ensureSticker();
@@ -698,7 +735,7 @@ const A = {
     state.issuedAt = Date.now();
     stamp('issued');
     track('issued');
-    if (state.pendingCode) { const r = checkCode(state.pendingCode); if (r.ok) { state.tester = { code: r.code, at: Date.now() }; stamp('tester'); track('tester', { code: r.code, via: 'link' }); } delete state.pendingCode; }
+    acceptInvite();
     save();
     go('#/issued');
   },
@@ -719,18 +756,9 @@ const A = {
     const it = ITEMS.find((x) => x.id === el.dataset.v), d = ui.draft;
     if (it.id === 'bori' && wearsFace(d)) { d.stickers.bori = false; d.hat = 'none'; }
     else if (it.kind === 'sticker') d.stickers[it.id] = !d.stickers[it.id];
-    else if (it.kind === 'hat') d.hat = d.hat === it.id ? 'none' : it.id;
+    else if (it.kind === 'hat') { d.hat = d.hat === it.id ? 'none' : it.id; d.hatFit = {}; }
     else d[it.kind] = it.id;
     if (!isFree(it)) track('paid_try', { i: it.id });
-    rerender();
-  },
-  'hat-fit': (el) => {
-    const f = ui.draft.hatFit = { x: 0, y: 0, s: 1, r: 0, ...ui.draft.hatFit }, v = el.dataset.v;
-    if (v === 'small') f.s = Math.max(0.5, f.s - 0.08);
-    if (v === 'big') f.s = Math.min(2, f.s + 0.08);
-    if (v === 'left') f.r = Math.max(-45, f.r - 5);
-    if (v === 'right') f.r = Math.min(45, f.r + 5);
-    if (v === 'reset') ui.draft.hatFit = {};
     rerender();
   },
   locked: () => {
@@ -745,8 +773,8 @@ const A = {
     const first = stamp('deco');
     track('deco_save', { c: state.deco.case, h: state.deco.charm, t: state.deco.hat, s: Object.keys(state.deco.stickers).filter((k) => state.deco.stickers[k]).join(',') });
     save(); ui.draft = null;
-    toast(first ? '장착했어요 · 첫 꾸미기 도장을 찍었어요' : '장착했어요');
-    go('#/home');
+    toast(first ? '첫 꾸미기 도장을 찍었어요' : '여권을 새로 꾸몄어요');
+    go(state.survey ? '#/home' : '#/dressed');
   },
   'deco-free-only': () => {
     const d = ui.draft;
@@ -771,7 +799,7 @@ const A = {
     state.tester = { code: r.code, at: Date.now() };
     delete state.pendingCode;
     stamp('tester'); track('tester', { code: r.code, via: 'input' }); save();
-    ui.decoTab = 'x'; ui.draft = null;
+    ui.decoTab = 'x';
     toast('테스터 혜택이 열렸어요!');
     go('#/deco');
   },
@@ -792,14 +820,14 @@ const A = {
         await sharing;
         track('share', { kind: v.kind });
         toast(stamp('share') ? '첫 자랑 도장을 찍었어요 · 태그도 복사해 뒀어요' : '태그도 복사해 뒀어요');
-        save();
+        save(); rerender();
         return;
       } catch (e) { if (e.name === 'AbortError') return; console.warn('share failed', e); }
     }
     // No file sharing here (desktop, some in-app browsers): save it, then open Instagram's story camera.
     copyTag();
     downloadBlob(v.blob, file.name);
-    track('share', { kind: v.kind, via: 'download' }); stamp('share'); save();
+    track('share', { kind: v.kind, via: 'download' }); stamp('share'); save(); rerender();
     if (isMobile()) {
       toast('저장했어요. 인스타 스토리에서 방금 영상을 골라 주세요');
       setTimeout(() => { location.href = 'instagram://story-camera'; }, 900);
@@ -833,11 +861,12 @@ const A = {
     state.survey = { version: SURVEY_VERSION, answers: { ...ui.answers }, at: Date.now() };
     stamp('survey'); track('survey'); save();
     if (CONFIG.surveyEndpoint) { el.setAttribute('aria-disabled', 'true'); el.textContent = '보내는 중…'; const ok = await sendSurvey(); if (!ok) toast('전송이 안 됐어요. 다음 화면에서 다시 보내 주세요'); }
+    else await A['send-answers']();
     go('#/thanks');
   },
   'send-answers': async () => {
     const text = answersText() + `\n\n[참고 데이터]\n${JSON.stringify(surveyPayload().funnel)}`;
-    if (navigator.share) { try { await navigator.share({ text }); state.survey.sent = Date.now(); save(); rerender(); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (navigator.share) { try { await navigator.share({ text }); state.survey.sent = Date.now(); save(); if (parse().name === 'thanks') rerender(); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text); toast('답변을 복사했어요. DM에 붙여 넣어 주세요'); } catch { toast('복사하지 못했어요'); }
   },
   'copy-answers': async () => {

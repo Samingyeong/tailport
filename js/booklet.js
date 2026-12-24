@@ -1,8 +1,8 @@
 // The passport's printed matter: cover, request page, data page and stamps.
 // Everything is described once as a list of pieces (in 330 x 226 page units, or 150 x 212 for the cover),
 // then drawn either as inline SVG (the app) or on a canvas (the story video), so both always match.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa, petWord } from './store.js?v=17';
-import { esc, PAW } from './ui.js?v=17';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa, petWord } from './store.js?v=18';
+import { esc, PAW } from './ui.js?v=18';
 
 export const NAVY = '#1B2750', FOIL = '#D9C48C', INK = '#1A2233', BLUE = '#2C5A8A';
 export const PAGE_W = 330, PAGE_H = 226;
