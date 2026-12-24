@@ -1,13 +1,13 @@
 // The passport's printed matter: cover, request page, data page and stamps.
 // Everything is described once as a list of pieces (in 330 x 226 page units, or 150 x 212 for the cover),
 // then drawn either as inline SVG (the app) or on a canvas (the story video), so both always match.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa, petWord } from './store.js?v=16';
-import { esc, PAW } from './ui.js?v=16';
+import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa, petWord } from './store.js?v=17';
+import { esc, PAW } from './ui.js?v=17';
 
 export const NAVY = '#1B2750', FOIL = '#D9C48C', INK = '#1A2233', BLUE = '#2C5A8A';
 export const PAGE_W = 330, PAGE_H = 226;
 export const FONT = {
-  d: "Hahmlet, 'Noto Serif KR', serif",
+  d: "'Noto Serif KR', serif",
   s: "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif",
   m: "'IBM Plex Mono', ui-monospace, monospace",
 };
@@ -104,7 +104,7 @@ function stampItems(id, when) {
   return [
     art(-54, -50, 108, 100, '-54 -50 108 100', `<g fill="none" stroke="currentColor">${FRAMES[id]}</g>`, { c: s.color }),
     t(s.top, 0, shift - gap + 4.2, 8.5, { w: 700, c: s.color, a: 'middle', ls: 1.3 }),
-    t(s.mid, 0, shift + 6.4, id === 'issued' ? 18.5 : 16.5, { f: 'd', w: 700, c: s.color, a: 'middle' }),
+    t(s.mid, 0, shift + 6.4, id === 'issued' ? 18.5 : 16.5, { w: 800, c: s.color, a: 'middle' }),
     t(when, 0, shift + gap + (id === 'issued' ? 4 : 3), 8.6, { w: 700, c: s.color, a: 'middle', ls: 0.3 }),
   ];
 }
@@ -136,11 +136,11 @@ export function dataPieces(m = model()) {
   return [
     art(0, 0, PAGE_W, PAGE_H, `0 0 ${PAGE_W} ${PAGE_H}`, dataPaper()),
     img(274, 40, 42, 54, m.photo, { o: 0.2, ghost: true }),
-    t('반려동물 여권', 20, 25, 12.5, { f: 'd', w: 700, c: NAVY }), t('PET PASSPORT', 103, 24.6, 8.4, { w: 700, c: NAVY, ls: 0.9 }),
+    t('반려동물 여권', 20, 25, 12.5, { w: 800, c: NAVY }), t('PET PASSPORT', 103, 24.6, 8.4, { w: 700, c: NAVY, ls: 0.9 }),
     t('여권번호', 199, 24.6, 8.4, { w: 700, c: BLUE }), t(m.no, 310, 25, 11.4, { f: 'm', w: 500, c: '#A32A2A', a: 'end' }),
     art(20, 32.5, 290, 1, '0 0 290 1', '<path d="M0 .5H290" stroke="currentColor" stroke-width=".6"/>', { c: NAVY, o: 0.55 }),
     img(20, 42, 86, 112, m.photo, { edge: 'rgba(27,39,80,.35)' }),
-    ...lab('이름', 'Name', A, 50), t(clip(m.name, 21, 700, 'd', 92), A, 70.5, 21, { f: 'd', w: 700, c: NAVY }), t(clip(m.en, 9, 600, 's', 100), A, 82.500, 9, { w: 600, c: NAVY, ls: 0.9 }),
+    ...lab('이름', 'Name', A, 50), t(clip(m.name, 21, 800, 's', 92), A, 70.5, 21, { w: 800, c: NAVY }), t(clip(m.en, 9, 600, 's', 100), A, 82.500, 9, { w: 600, c: NAVY, ls: 0.9 }),
     ...lab('생일', 'Birth', B, 50), val(m.birth, B, 64.4, 92),
     ...row(97, ['별명', 'Nickname', m.nick], ['털 색', 'Coat', m.coat]),
     ...row(124, ['직업', 'Job', m.job], ['특기', 'Skill', m.skill]),
@@ -157,9 +157,9 @@ export function requestPieces(m = model()) {
   const ask = lines(`이 여권을 지닌 ${m.name}${josa(m.name, '이', '가')} 어디서든 집에서처럼 지낼 수 있게 돌봐 주세요.`, 12, 500, 's', 142);
   return [
     art(0, 0, PAGE_W, PAGE_H, `0 0 ${PAGE_W} ${PAGE_H}`, requestPaper()),
-    t('부탁드려요', 20, 38, 17, { f: 'd', w: 700, c: NAVY }),
+    t('부탁드려요', 20, 38, 17, { w: 800, c: NAVY }),
     ...ask.map((l, i) => t(l, 20, 60 + i * 18.5, 12, { w: 500, c: '#2B3550' })),
-    ...(m.guardian ? [t('보호자', 20, 174, 8.4, { w: 700, c: BLUE }), t(m.guardian, 20, 189, 13, { f: 'd', w: 600, c: NAVY }), art(20, 194, 110, 1, '0 0 110 1', '<path d="M0 .5H110" stroke="currentColor" stroke-width=".6"/>', { c: NAVY, o: 0.5 })] : [t('Tailport', 20, 200, 12.5, { f: 'd', w: 700, c: '#147550' })]),
+    ...(m.guardian ? [t('보호자', 20, 174, 8.4, { w: 700, c: BLUE }), t(m.guardian, 20, 189, 13, { w: 700, c: NAVY }), art(20, 194, 110, 1, '0 0 110 1', '<path d="M0 .5H110" stroke="currentColor" stroke-width=".6"/>', { c: NAVY, o: 0.5 })] : [t('Tailport', 20, 200, 12.5, { w: 800, c: '#147550' })]),
     ...Object.entries(m.stamps).map(([id, when]) => { const [x, y, r, s] = SPOTS[id]; return group(x, y, r, s, stampItems(id, when), { ink: true, o: 0.9 }); }),
     art(0, PAGE_H - 9, PAGE_W, 9, '0 0 330 9', '<defs><linearGradient id="bkG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0B1430" stop-opacity=".2"/><stop offset="1" stop-color="#0B1430" stop-opacity="0"/></linearGradient></defs><rect width="330" height="9" fill="url(#bkG)"/>'),
   ];
@@ -233,4 +233,4 @@ export async function toCanvas(ctx, items, k) {
   }
 }
 // Web fonts arrive in small slices, so every character that will be drawn has to be asked for.
-export const loadFonts = (text) => Promise.all([[600, 'd'], [700, 'd'], [500, 's'], [600, 's'], [700, 's'], [500, 'm']].map(([w, f]) => document.fonts.load(`${w} 20px ${FONT[f]}`, text).catch(() => {})).concat(document.fonts.load("20px 'Bagel Fat One'", text).catch(() => {})));
+export const loadFonts = (text) => Promise.all([[600, 'd'], [500, 's'], [600, 's'], [700, 's'], [800, 's'], [500, 'm']].map(([w, f]) => document.fonts.load(`${w} 20px ${FONT[f]}`, text).catch(() => {})).concat(document.fonts.load("20px 'Bagel Fat One'", text).catch(() => {})));

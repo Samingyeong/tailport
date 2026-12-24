@@ -1,5 +1,5 @@
 // App state, kept in localStorage on the tester's own phone.
-import { CONFIG } from './config.js?v=16';
+import { CONFIG } from './config.js?v=17';
 
 const KEY = 'tailport.v1';
 

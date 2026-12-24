@@ -1,18 +1,18 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js?v=16';
+import { CONFIG } from './config.js?v=17';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=16';
-import { ITEMS, SEASON, isOn, wearsFace } from './items.js?v=16';
-import { esc, icon, P, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=16';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=16';
-import { pageSvg, dataPieces, model, SAMPLE, STAMP_ART, stampSvg, stampFrame } from './booklet.js?v=16';
+} from './store.js?v=17';
+import { ITEMS, SEASON, isOn, wearsFace } from './items.js?v=17';
+import { esc, icon, P, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=17';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=17';
+import { pageSvg, dataPieces, model, SAMPLE, STAMP_ART, stampSvg, stampFrame } from './booklet.js?v=17';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
-import { birthFromParts, birthOptions } from './birth.js?v=16';
+import { birthFromParts, birthOptions } from './birth.js?v=17';
 import { readPhoto } from './photo.js';
 import { headOf, makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=16';
+import { makeStoryVideo } from './video.js?v=17';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
@@ -929,7 +929,12 @@ if (params.get('code')) {
 
 if (!location.hash) location.replace(`#/${issued() ? 'home' : 'welcome'}`);
 // Text in the passport is measured to fit, so draw once more when the lettering has arrived.
-document.fonts?.ready.then(() => { if (parse().name !== 'share' && !app.contains(document.activeElement)) rerender(); });
+document.fonts?.ready.then(() => {
+  const name = parse().name, leaf = app.querySelector('.leaf-data > svg');
+  // Redraw only the page itself where the passport is opening, so the opening does not start over.
+  if (leaf) { if (name !== 'welcome') leaf.outerHTML = pageSvg(dataPieces(), 330, 226); return; }
+  if (name !== 'share' && !app.contains(document.activeElement)) rerender();
+});
 render();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

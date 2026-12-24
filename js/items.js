@@ -2,7 +2,7 @@
 // To change the season, swap SEASON and SEASON_ITEMS here. Both the app and the story video draw from this file.
 import { ITEMS as BASE } from './art.js';
 import { moonCase, hanbokCase, POUCH, LAMB, PLUM, HATS } from './newyear.js';
-import { coverSvg } from './booklet.js?v=16';
+import { coverSvg } from './booklet.js?v=17';
 
 export const SEASON = { tab: '새해', name: '새해 히든', stamp: '2027' };
 
@@ -41,7 +41,7 @@ const REDRAWN = {
   jelly: { art: book(150, 212, GLOSS), thumb: book(51, 72, GLOSS) },
 };
 // Cover lettering in the passport face, sticker lettering in the chunky one.
-const relabel = (html, id) => html.replaceAll("Jua, 'Noto Sans KR', sans-serif; font-weight: 400", id === 'doodle' ? "'Bagel Fat One', sans-serif; font-weight: 400" : 'Hahmlet, serif; font-weight: 700');
+const relabel = (html, id) => html.replaceAll("Jua, 'Noto Sans KR', sans-serif; font-weight: 400", id === 'doodle' ? "'Bagel Fat One', sans-serif; font-weight: 400" : "'Noto Serif KR', serif; font-weight: 600");
 
 const SEASON_ITEMS = [
   hat('gat', '꼬마 갓', 1500, { season: true }),

@@ -1,10 +1,10 @@
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
-import { state, petName } from './store.js?v=16';
-import { CONFIG } from './config.js?v=16';
-import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js?v=16';
-import { stickerSrc, faceLayout, SEAL } from './passport.js?v=16';
-import { FONT, FOIL, BLUE, toCanvas, dataPieces, requestPieces, coverPieces, crestSvg, loadFonts, model } from './booklet.js?v=16';
+import { state, petName } from './store.js?v=17';
+import { CONFIG } from './config.js?v=17';
+import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js?v=17';
+import { stickerSrc, faceLayout, SEAL } from './passport.js?v=17';
+import { FONT, FOIL, BLUE, toCanvas, dataPieces, requestPieces, coverPieces, crestSvg, loadFonts, model } from './booklet.js?v=17';
 
 const SANS = FONT.s, DISPLAY = FONT.d, STICKER = "'Bagel Fat One', sans-serif";
 const PAW_PATH = 'M7.5 17.2c0-3.3 2.6-6.4 5.2-6.4s5.4 3.1 4.9 6.4c-.3 2.1-2.6 2.6-4.8 1.6-2.1 1-5.3 1-5.3-1.6z';
@@ -62,7 +62,7 @@ function pawSeal(ctx, seal, scale, alpha) {
 // ---------- cover (equipped case + stickers), drawn in 150 x 212 case units ----------
 async function caseArt(ctx, id, w, h) {
   const spine = (a) => { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, 10, h); };
-  const label = (color, y = 118) => { paw(ctx, 80, 89, 1.25, color); ctx.fillStyle = color; ctx.font = `700 13px ${DISPLAY}`; spaced(ctx, 'TAILPORT', 80, y, 2.6); };
+  const label = (color, y = 118) => { paw(ctx, 80, 89, 1.25, color); ctx.fillStyle = color; ctx.font = `600 13px ${DISPLAY}`; spaced(ctx, 'TAILPORT', 80, y, 2.6); };
   if (id === 'pink') {
     ctx.fillStyle = '#F6CCD4'; ctx.fillRect(0, 0, w, h); spine(0.12); label('#B9667A');
     ctx.fillStyle = '#E9A9B6'; rr(ctx, w - 34, 88, 34, 30, [15, 0, 0, 15]); ctx.fill();
@@ -199,9 +199,9 @@ async function background() {
     for (let x = -10; x <= 1090; x += 14) { const y = -40 + k * 33 + 26 * Math.sin(x / 150 + k * 0.32) + 12 * Math.sin(x / 61 - k * 0.24); if (x < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
     ctx.stroke();
   }
-  ctx.fillStyle = FOIL; ctx.font = `600 40px ${DISPLAY}`; spaced(ctx, 'TAILPORT', 540, 206, 12);
+  ctx.fillStyle = FOIL; ctx.font = `700 38px ${SANS}`; spaced(ctx, 'TAILPORT', 540, 206, 12);
   const title = `${petName()}의 첫 여권`;
-  ctx.textAlign = 'center'; ctx.fillStyle = CREAM; ctx.font = `700 ${title.length > 12 ? 74 : 92}px ${DISPLAY}`;
+  ctx.textAlign = 'center'; ctx.fillStyle = CREAM; ctx.font = `800 ${title.length > 12 ? 74 : 92}px ${SANS}`;
   ctx.fillText(title, 540, 338);
   ctx.font = `700 48px ${SANS}`; ctx.fillText(CONFIG.hashtag, 540, 1744);
   ctx.fillStyle = 'rgba(255,249,234,0.74)'; ctx.font = `500 32px ${SANS}`; ctx.fillText('테일포트에서 만들었어요', 540, 1802);

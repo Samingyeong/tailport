@@ -3,7 +3,6 @@
   --navy: #1B2750; --foil: #D9C48C; --cream: #FFF9EA; --red: #C8323C; --red-weak: #FBEDEE;
   --ink: #17201C; --ink2: #47524D; --ink3: #5E6964; --ink4: #87918C;
   --line: #E0E4E2; --bg: #F4F5F7; --card: #FFFFFF;
-  --disp: Hahmlet, 'Noto Serif KR', serif;
   --sans: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -16,7 +15,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--green); text-decoration: none; }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, label.swatch:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
-.disp { font-family: var(--disp); font-weight: 700; }
+.disp { font-family: var(--sans); font-weight: 700; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 #app { max-width: 480px; min-height: 100dvh; margin: 0 auto; background: var(--bg); position: relative; }
@@ -34,7 +33,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .progress span.on { background: var(--green); }
 .step-label { font-size: 14px; font-weight: 600; color: var(--ink3); width: 32px; text-align: right; }
 
-h1 { margin: 0; font-family: var(--disp); font-weight: 700; font-size: 26px; line-height: 36px; letter-spacing: -.035em; text-wrap: balance; }
+h1 { margin: 0; font-family: var(--sans); font-weight: 700; font-size: 26px; line-height: 36px; letter-spacing: -.03em; text-wrap: balance; }
 h2 { margin: 0; font-weight: 700; font-size: 19px; line-height: 27px; letter-spacing: -.02em; }
 .sub { margin: 0; font-size: 15px; line-height: 23px; color: var(--ink2); }
 .muted { color: var(--ink3); }
@@ -194,7 +193,7 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .green .icon-btn, .green .btn.text { color: var(--cream); }
 .green .sub { color: rgba(255,249,234,.82); }
 .green .hint { color: rgba(255,249,234,.72); text-align: center; margin: 8px 0 0; }
-.word { font-family: var(--disp); font-weight: 700; font-size: 20px; letter-spacing: -.02em; color: var(--foil); }
+.word { font-family: var(--sans); font-weight: 700; font-size: 20px; letter-spacing: -.035em; color: var(--foil); }
 .btn.cream { background: var(--cream); color: var(--deep); }
 .btn.cream:hover { background: #FFFFFF; }
 .ghost { display: inline-flex; align-items: center; justify-self: center; align-self: center; gap: 6px; min-height: 44px; padding: 0 2px; border: 0; background: none; color: rgba(255,249,234,.82); font-size: 14px; font-weight: 600; }
@@ -224,7 +223,7 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .ticket { display: flex; flex: none; color: var(--foil); background: radial-gradient(circle at calc(100% - 84px) 0, transparent 7px, var(--navy) 7.5px) top / 100% 51% no-repeat, radial-gradient(circle at calc(100% - 84px) 100%, transparent 7px, var(--navy) 7.5px) bottom / 100% 51% no-repeat; border-radius: 10px; min-height: 66px; }
 .tk-main { flex: 1; min-width: 0; padding: 12px 16px; display: grid; align-content: center; font-size: 13px; line-height: 19px; color: rgba(255,249,234,.8); }
 .tk-main b { font-size: 15.5px; line-height: 22px; letter-spacing: -.01em; color: var(--cream); }
-.tk-stub { width: 84px; flex: none; display: grid; place-content: center; text-align: center; font-family: var(--disp); font-weight: 700; font-size: 21px; line-height: 23px; background: linear-gradient(var(--foil) 50%, transparent 0) left / 1px 8px repeat-y content-box; padding: 10px 0; }
+.tk-stub { width: 84px; flex: none; display: grid; place-content: center; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 21px; line-height: 23px; background: linear-gradient(var(--foil) 50%, transparent 0) left / 1px 8px repeat-y content-box; padding: 10px 0; }
 .tk-stub small { font-family: var(--sans); font-size: 12px; line-height: 16px; font-weight: 600; }
 
 .facts { display: grid; gap: 4px; padding-top: 10px; }
@@ -237,7 +236,7 @@ textarea.input { height: auto; min-height: 96px; padding: 14px 16px; line-height
 .stamps { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 12px; }
 .stamps li { display: grid; justify-items: center; gap: 8px; font-size: 13.5px; line-height: 19px; font-weight: 600; color: var(--ink2); text-align: center; }
 .stamps .st { position: relative; display: grid; place-items: center; }
-.stamps .st b { position: absolute; font-family: var(--disp); font-size: 17px; }
+.stamps .st b { position: absolute; font-family: var(--sans); font-size: 17px; }
 .stamps .off { color: var(--ink3); font-weight: 500; }
 .stamps .off .st { color: #A3ACA7; }
 
