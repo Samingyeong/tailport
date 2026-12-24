@@ -2,6 +2,7 @@
 // To change the season, swap SEASON and SEASON_ITEMS here. Both the app and the story video draw from this file.
 import { ITEMS as BASE } from './art.js';
 import { moonCase, hanbokCase, POUCH, LAMB, PLUM, HATS } from './newyear.js';
+import { coverSvg } from './booklet.js?v=16';
 
 export const SEASON = { tab: '새해', name: '새해 히든', stamp: '2027' };
 
@@ -30,7 +31,17 @@ const hat = (id, name, price, rest = {}) => ({ id, kind: 'hat', name, price, own
 export const greeting = (species) => [['새해 복', '#E8577A', 25], [species === 'cat' ? '많이 받냥' : '많이 받개', '#D98A00', 25]];
 // "OO / 여행 중": two short lines on the left, so the lettering never runs across the pet's face.
 export const lettering = (name) => [[name, '#E8577A', Math.min(30, 84 / ([...name].length * 0.95))], ['여행 중', '#E8577A', 27]];
-export const linesHtml = (lines, k = 1) => `<span style="display: block; font-family: Jua, 'Noto Sans KR', sans-serif; font-weight: 400; line-height: 1.05; white-space: nowrap; text-align: center">${lines.map(([t, c, s]) => `<span style="display: block; color: ${c}; font-size: ${Math.round(s * k * 10) / 10}px">${t}</span>`).join('')}</span>`;
+export const linesHtml = (lines, k = 1) => `<span style="display: block; font-family: 'Bagel Fat One', 'Noto Sans KR', sans-serif; font-weight: 400; line-height: 1.05; white-space: nowrap; text-align: center">${lines.map(([t, c, s]) => `<span style="display: block; color: ${c}; font-size: ${Math.round(s * k * 10) / 10}px">${t}</span>`).join('')}</span>`;
+
+// The plain navy cover and the clear jelly cover share the foil art from booklet.js.
+const book = (w, h, extra = '') => `<div style="position:relative;width:${w}px;height:${h}px;border-radius:${w > 100 ? '5px 11px 11px 5px' : '3px 6px 6px 3px'};overflow:hidden;box-shadow:0 2px 4px rgba(0,0,0,.1),0 14px 28px rgba(0,0,0,.18)">${coverSvg(w, h)}${extra}</div>`;
+const GLOSS = '<span style="position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.4) 0 18%,rgba(255,255,255,.06) 34% 70%,rgba(255,255,255,.26) 86%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)"></span>';
+const REDRAWN = {
+  navy: { art: book(150, 212), thumb: book(51, 72) },
+  jelly: { art: book(150, 212, GLOSS), thumb: book(51, 72, GLOSS) },
+};
+// Cover lettering in the passport face, sticker lettering in the chunky one.
+const relabel = (html, id) => html.replaceAll("Jua, 'Noto Sans KR', sans-serif; font-weight: 400", id === 'doodle' ? "'Bagel Fat One', sans-serif; font-weight: 400" : 'Hahmlet, serif; font-weight: 700');
 
 const SEASON_ITEMS = [
   hat('gat', '꼬마 갓', 1500, { season: true }),
@@ -47,7 +58,7 @@ const HAT_ITEMS = [hat('beanie', '방울 털모자', 0), hat('crown', '꽃 화�
 
 // Where each sticker goes on the 150 x 212 case. Every one has its own spot, so all of them can be on at once.
 const SPOT = { postmark: [-6, 96, -10], heart: [74, 102, 10], sparkle: [116, 99, 0], letter: [0, 152, -5], bori: [90, 132, 6] };
-export const ITEMS = [...BASE.filter((x) => !x.xmas).map((x) => (SPOT[x.id] ? { ...x, pos: SPOT[x.id] } : x)), ...HAT_ITEMS, ...SEASON_ITEMS];
+export const ITEMS = [...BASE.filter((x) => !x.xmas).map((x) => ({ ...x, art: relabel(x.art, x.id), thumb: relabel(x.thumb, x.id), ...REDRAWN[x.id], ...(SPOT[x.id] && { pos: SPOT[x.id] }) })), ...HAT_ITEMS, ...SEASON_ITEMS];
 // Whether an item is on in a look. A hat always comes with the face that wears it.
 export const isOn = (it, d) => (it.kind === 'sticker' ? !!d.stickers[it.id] : d[it.kind] === it.id);
 export const wearsFace = (d) => !!d.stickers.bori || (d.hat || 'none') !== 'none';

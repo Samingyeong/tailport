@@ -1,14 +1,12 @@
 // The Instagram story: the passport opening, drawn frame by frame on a 1080 x 1920 canvas.
 // Same motion as the in-app animation: closed portrait passport turns, the cover flips open, the stamp pops.
-import { state, petName, fmtBirth, fmtDate, coatName, romanize, josa } from './store.js?v=15';
-import { CONFIG } from './config.js?v=15';
-import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js';
-import { stickerSrc, faceLayout } from './passport.js?v=15';
+import { state, petName } from './store.js?v=16';
+import { CONFIG } from './config.js?v=16';
+import { ITEMS, greeting, lettering, hatSvg, wearsFace } from './items.js?v=16';
+import { stickerSrc, faceLayout, SEAL } from './passport.js?v=16';
+import { FONT, FOIL, BLUE, toCanvas, dataPieces, requestPieces, coverPieces, crestSvg, loadFonts, model } from './booklet.js?v=16';
 
-const SANS = "'Noto Sans KR', sans-serif";
-const MONO = "'IBM Plex Mono', 'Noto Sans KR', monospace";
-const JUA = 'Jua';
-const NAVY = '#1E2C5A', FOIL = '#CDBB86';
+const SANS = FONT.s, DISPLAY = FONT.d, STICKER = "'Bagel Fat One', sans-serif";
 const PAW_PATH = 'M7.5 17.2c0-3.3 2.6-6.4 5.2-6.4s5.4 3.1 4.9 6.4c-.3 2.1-2.6 2.6-4.8 1.6-2.1 1-5.3 1-5.3-1.6z';
 
 // Layout of the open booklet on the story (one page = 330 x 226 design units, scaled).
@@ -45,115 +43,26 @@ function spaced(ctx, text, cx, y, gap) {
   chars.forEach((c, i) => { ctx.fillText(c, x, y); x += widths[i] + gap; });
 }
 
-function fitText(ctx, text, maxW) {
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0, -1);
-  return t === text ? t : t.slice(0, -1) + '…';
-}
-
-function wrap(ctx, text, x, y, maxW, lh) {
-  let line = '';
-  for (const word of text.split(' ')) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width > maxW && line) { ctx.fillText(line, x, y); y += lh; line = word; }
-    else line = next;
-  }
-  if (line) ctx.fillText(line, x, y);
-}
-
 // ---------- pages ----------
-function insidePage() {
-  const c = canvas(BW, BH), ctx = c.getContext('2d'), name = petName();
-  rr(ctx, 0, 0, BW, BH, [34, 34, 0, 0]); ctx.clip();
-  ctx.fillStyle = '#FBF9F3'; ctx.fillRect(0, 0, BW, BH);
-  ctx.strokeStyle = 'rgba(30,44,90,0.05)'; ctx.lineWidth = 3;
-  for (let r = 20; r < 1200; r += 19) { ctx.beginPath(); ctx.arc(BW, BH, r, 0, Math.PI * 2); ctx.stroke(); }
-  const g = ctx.createLinearGradient(0, BH - 28, 0, BH); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.12)');
-  ctx.fillStyle = g; ctx.fillRect(0, BH - 28, BW, 28);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = NAVY; ctx.font = `44px ${JUA}`; ctx.fillText('부탁드려요 · REQUEST', 55, 100);
-  ctx.fillStyle = '#2B3550'; ctx.font = `500 33px ${SANS}`;
-  wrap(ctx, `이 여권을 지닌 ${name}${josa(name, '이', '가')} 어디서든 평소처럼 지낼 수 있도록 따뜻하게 돌봐 주세요.`, 55, 170, 480, 52);
-  if (state.guardian.trim()) { ctx.fillStyle = '#5F6B78'; ctx.font = `500 30px ${SANS}`; ctx.fillText(`보호자 ${state.guardian.trim()}`, 55, 380); }
-  ctx.fillStyle = '#147550'; ctx.font = `41px ${JUA}`; ctx.fillText('Tailport', 55, BH - 55);
-  ctx.save(); ctx.translate(BW - 185, 230); ctx.rotate(-12 * Math.PI / 180);
-  ctx.strokeStyle = '#B42318'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, 136, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 116, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#B42318'; ctx.textAlign = 'center';
-  ctx.font = `700 30px ${SANS}`; ctx.fillText('F I R S T', 0, -46);
-  ctx.font = `52px ${JUA}`; ctx.fillText('첫 여권', 0, 16);
-  ctx.font = `700 30px ${SANS}`; ctx.fillText(fmtDate(state.issuedAt || Date.now()), 0, 66);
-  ctx.restore();
+async function page(items, radius) {
+  const c = canvas(BW, BH), ctx = c.getContext('2d');
+  rr(ctx, 0, 0, BW, BH, radius); ctx.clip();
+  ctx.scale(BW / 330, BH / 226);
+  await toCanvas(ctx, items, K);
   return c;
 }
 
-async function dataPage() {
-  const c = canvas(BW, BH), ctx = c.getContext('2d'), name = petName();
-  rr(ctx, 0, 0, BW, BH, [0, 0, 34, 34]); ctx.clip();
-  ctx.fillStyle = '#E6F1F9'; ctx.fillRect(0, 0, BW, BH);
-  ctx.strokeStyle = 'rgba(47,95,138,0.07)'; ctx.lineWidth = 3;
-  for (let r = 10; r < 900; r += 19) { ctx.beginPath(); ctx.arc(BW * 0.32, BH * 0.54, r, 0, Math.PI * 2); ctx.stroke(); }
-  const g2 = ctx.createLinearGradient(0, 0, 0, 28); g2.addColorStop(0, 'rgba(0,0,0,0.12)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g2; ctx.fillRect(0, 0, BW, 28);
-  ctx.textAlign = 'center'; ctx.fillStyle = '#12355B'; ctx.font = `500 37px ${MONO}`;
-  ctx.fillText('PET PASSPORT · 반려동물 여권', BW / 2, 72);
-  ctx.textAlign = 'left'; ctx.font = `500 29px ${MONO}`; ctx.fillStyle = '#2F5F8A';
-  ctx.fillText('TYPE P', 60, 128);
-  ctx.textAlign = 'right'; ctx.fillText(`PASSPORT NO. ${state.passportNo || ''}`, BW - 44, 128);
-  const px = 60, py = 158, pw = 224, ph = 273;
-  ctx.fillStyle = '#DCE6EE'; ctx.fillRect(px, py, pw, ph);
-  if (state.photo) {
-    try {
-      const img = await loadImg(state.photo);
-      const r = Math.max(pw / img.width, ph / img.height), w = img.width * r, h = img.height * r;
-      ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-      ctx.drawImage(img, px + (pw - w) / 2, py + (ph - h) / 2, w, h); ctx.restore();
-    } catch { paw(ctx, px + pw / 2, py + ph / 2, 4, '#9DB7CC'); }
-  } else paw(ctx, px + pw / 2, py + ph / 2, 4, '#9DB7CC');
-  const p = state.pet, pr = state.profile;
-  const fields = [['이름 NAME', name, true], ['생일 D.O.B', fmtBirth(p.birth) || '-'], ['별명 NICK', pr.nick || '-'], ['털 색 COAT', coatName()], ['직업 JOB', pr.job || '-'], ['특기 SKILL', pr.skill || '-']];
-  ctx.textAlign = 'left';
-  fields.forEach(([l, v, big], i) => {
-    const fx = 318 + (i % 2) * 290, fy = 172 + Math.floor(i / 2) * 96;
-    ctx.fillStyle = '#2F5F8A'; ctx.font = `500 26px ${MONO}`; ctx.fillText(l, fx, fy);
-    ctx.fillStyle = '#191F28'; ctx.font = big ? `44px ${JUA}` : `600 33px ${SANS}`;
-    ctx.fillText(fitText(ctx, v, 270), fx, fy + (big ? 48 : 44));
-  });
-  ctx.fillStyle = '#6FA8DC';
-  for (let x = 8; x < BW; x += 17) { ctx.beginPath(); ctx.arc(x, 465 + Math.sin(x / 9) * 8, 4, 0, Math.PI * 2); ctx.fill(); }
-  ctx.fillStyle = '#12355B'; ctx.font = `500 29px ${MONO}`; ctx.textAlign = 'center';
-  ctx.fillText(`P<TPT${(romanize(name) || 'PET').slice(0, 14)}<<${state.passportNo || ''}`.padEnd(32, '<'), BW / 2, 525);
-  for (let i = 0; i < 14; i++) paw(ctx, 40 + i * 63, BH - 26, 1.3, '#9DB7CC');
-  return c;
-}
-
-function pawStamp(ctx, x, y, scale, alpha) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(-14 * Math.PI / 180); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
-  ctx.strokeStyle = '#2C5A8A'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(0, 0, 70, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.stroke();
-  paw(ctx, 0, 0, 2.4, '#2C5A8A');
+function pawSeal(ctx, seal, scale, alpha) {
+  const w = SEAL.size * K * scale;
+  ctx.save(); ctx.translate(SEAL.x * K, BH + SEAL.y * K); ctx.rotate((SEAL.r * Math.PI) / 180); ctx.globalAlpha = alpha;
+  ctx.drawImage(seal, -w / 2, -w / 2, w, w);
   ctx.restore();
 }
 
 // ---------- cover (equipped case + stickers), drawn in 150 x 212 case units ----------
-function navyCover(ctx, w, h) {
-  ctx.fillStyle = NAVY; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(0, 0, 9, h);
-  ctx.fillStyle = FOIL;
-  ctx.font = `17px ${JUA}`; spaced(ctx, '테일포트', 79.5, 44, 5);
-  ctx.font = `600 8px ${SANS}`; spaced(ctx, 'TAILPORT', 79.5, 58, 2);
-  ctx.strokeStyle = FOIL; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(79.5, 106.5, 32, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(79.5, 106.5, 27.5, 0, Math.PI * 2); ctx.stroke();
-  paw(ctx, 79.5, 106.5, 1.2, FOIL);
-  ctx.font = `15px ${JUA}`; spaced(ctx, '여권', 79.5, 174, 4.5);
-  ctx.font = `600 8px ${SANS}`; spaced(ctx, 'PASSPORT', 79.5, 187, 2);
-  paw(ctx, 79.5, 200, 0.5, FOIL);
-}
-
 async function caseArt(ctx, id, w, h) {
   const spine = (a) => { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, 10, h); };
-  const label = (color, y = 118) => { paw(ctx, 80, 89, 1.25, color); ctx.fillStyle = color; ctx.font = `13px ${JUA}`; spaced(ctx, 'TAILPORT', 80, y, 2.6); };
+  const label = (color, y = 118) => { paw(ctx, 80, 89, 1.25, color); ctx.fillStyle = color; ctx.font = `700 13px ${DISPLAY}`; spaced(ctx, 'TAILPORT', 80, y, 2.6); };
   if (id === 'pink') {
     ctx.fillStyle = '#F6CCD4'; ctx.fillRect(0, 0, w, h); spine(0.12); label('#B9667A');
     ctx.fillStyle = '#E9A9B6'; rr(ctx, w - 34, 88, 34, 30, [15, 0, 0, 15]); ctx.fill();
@@ -168,7 +77,7 @@ async function caseArt(ctx, id, w, h) {
     ctx.fillStyle = '#FFF4E2'; ctx.fillRect(0, 0, w, h);
     for (let y = 0; y < h + 44; y += 44) for (let x = 0; x < w + 44; x += 44) { paw(ctx, x + 14, y + 14, 0.55, '#E7A9B4'); paw(ctx, x + 34, y + 34, 0.5, '#B88A5A'); }
     spine(0.12);
-    ctx.fillStyle = '#8A5A3B'; ctx.font = `14px ${JUA}`; spaced(ctx, '멍멍 PASS', 80, h - 22, 2.2);
+    ctx.fillStyle = '#8A5A3B'; ctx.font = `14px ${STICKER}`; spaced(ctx, '멍멍 PASS', 80, h - 22, 2.2);
   } else if (id === 'marble') {
     ctx.fillStyle = '#DCD3F2'; ctx.fillRect(0, 0, w, h);
     for (const [x, y, r, col] of [[0.2, 0.3, 0.3, 'rgba(255,255,255,0.7)'], [0.75, 0.7, 0.36, 'rgba(173,150,226,0.7)'], [0.6, 0.15, 0.28, 'rgba(244,214,236,0.8)']]) {
@@ -179,12 +88,10 @@ async function caseArt(ctx, id, w, h) {
   } else if (ITEMS.find((x) => x.id === id)?.svg) {
     ctx.drawImage(await svgImage(ITEMS.find((x) => x.id === id).svg), 0, 0, w, h);
   } else {
-    navyCover(ctx, w, h);
+    await toCanvas(ctx, coverPieces(), 5);
     if (id === 'jelly') {
-      const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(0.45, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(255,255,255,0.18)');
+      const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, 'rgba(255,255,255,0.4)'); g.addColorStop(0.3, 'rgba(255,255,255,0.06)'); g.addColorStop(0.7, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(255,255,255,0.26)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#F7A8C0'; ctx.beginPath(); ctx.arc(w - 18, h - 18, 8, 0, Math.PI * 2); ctx.fill();
-      paw(ctx, w - 18, h - 18, 0.4, '#FFFFFF');
     }
   }
 }
@@ -202,7 +109,7 @@ function dieCut(img, w, h, border) {
 
 function textSticker(lines, scale) {
   const m = canvas(10, 10).getContext('2d'), border = 3 * scale;
-  const font = (size) => `${size * scale}px ${JUA}`, lh = (size) => size * scale * 1.05;
+  const font = (size) => `${size * scale}px ${STICKER}`, lh = (size) => size * scale * 1.05;
   const w = Math.max(...lines.map(([t, , size]) => { m.font = font(size); return m.measureText(t).width; }));
   const out = canvas(Math.ceil(w + border * 4), Math.ceil(lines.reduce((sum, l) => sum + lh(l[2]), 0) + border * 4)), ctx = out.getContext('2d');
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = border * 2;
@@ -270,7 +177,7 @@ async function coverPortrait() {
   const sx = w / 150, sy = h / 212;
   ctx.translate(PAD, PAD);
   ctx.save();
-  rr(ctx, 0, 0, w, h, [16, 36, 36, 16]); ctx.clip();
+  rr(ctx, 0, 0, w, h, [22, 45, 45, 22]); ctx.clip();
   ctx.scale(sx, sy);
   await caseArt(ctx, state.deco.case, 150, 212);
   ctx.restore();
@@ -281,71 +188,24 @@ async function coverPortrait() {
 }
 
 // ---------- background ----------
-// Deep brand green with a soft spotlight where the passport opens, faint travel postmarks and a
-// dashed flight route behind it, gold-foil wordmark on top and a cream hashtag pill below.
-const CREAM = '#FFF8E7';
-const POSTMARKS = [[120, 520, 92, -14, 'SEOUL'], [968, 640, 80, 12, 'JEJU'], [96, 1290, 76, 10, 'BUSAN'], [990, 1420, 96, -8, 'TAILPORT'], [210, 1640, 64, 16, 'GANGNEUNG'], [880, 1020, 58, -20, 'PARIS']];
-const SPARKS = [[150, 380, 1], [930, 410, 0.8], [70, 860, 0.7], [1010, 900, 0.9], [60, 1560, 0.8], [1020, 1660, 1], [330, 1690, 0.6], [760, 1700, 0.7], [250, 120, 0.6], [840, 130, 0.8]];
-
-function spark(ctx, x, y, r) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
-  ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
-}
-
-function background() {
+// Deep brand green engraved with the same fine lines as the passport. Nothing else competes with the booklet.
+const CREAM = '#FFF9EA';
+async function background() {
   const c = canvas(1080, 1920), ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, 1920);
-  g.addColorStop(0, '#0A3626'); g.addColorStop(0.55, '#0F5038'); g.addColorStop(1, '#0B3D2B');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920);
-  const glow = ctx.createRadialGradient(540, 1050, 40, 540, 1050, 820);
-  glow.addColorStop(0, 'rgba(255,240,200,0.30)'); glow.addColorStop(0.5, 'rgba(205,187,134,0.10)'); glow.addColorStop(1, 'rgba(205,187,134,0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, 1920);
-  // dashed flight route
-  ctx.save(); ctx.strokeStyle = 'rgba(255,248,231,0.18)'; ctx.lineWidth = 4; ctx.setLineDash([18, 16]); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-40, 1500); ctx.bezierCurveTo(260, 1880, 860, 1180, 1120, 1380); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-40, 700); ctx.bezierCurveTo(300, 380, 760, 820, 1120, 470); ctx.stroke();
-  ctx.restore();
-  // faint postmarks
-  ctx.save(); ctx.strokeStyle = 'rgba(255,248,231,0.10)'; ctx.fillStyle = 'rgba(255,248,231,0.10)';
-  for (const [x, y, r, rot, label] of POSTMARKS) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot * Math.PI / 180);
-    ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r - 14, 0, Math.PI * 2); ctx.stroke();
-    ctx.font = `700 ${Math.round(r * 0.26)}px ${SANS}`; ctx.textAlign = 'center'; ctx.fillText(label, 0, -r * 0.18);
-    paw(ctx, 0, r * 0.32, r / 48, 'rgba(255,248,231,0.10)');
-    ctx.restore();
+  ctx.fillStyle = '#0D4633'; ctx.fillRect(0, 0, 1080, 1920);
+  ctx.strokeStyle = 'rgba(217,196,140,0.13)'; ctx.lineWidth = 1.6;
+  for (let k = 0; k < 62; k++) {
+    ctx.beginPath();
+    for (let x = -10; x <= 1090; x += 14) { const y = -40 + k * 33 + 26 * Math.sin(x / 150 + k * 0.32) + 12 * Math.sin(x / 61 - k * 0.24); if (x < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.stroke();
   }
-  ctx.restore();
-  // header
-  ctx.textAlign = 'center';
-  ctx.fillStyle = FOIL; ctx.font = `52px ${JUA}`; spaced(ctx, 'TAILPORT', 540, 200, 14);
-  ctx.fillRect(540 - 150, 228, 90, 3); ctx.fillRect(540 + 60, 228, 90, 3);
-  paw(ctx, 540, 230, 0.9, FOIL);
-  ctx.textAlign = 'center'; ctx.fillStyle = CREAM;
-  const title = `${petName()}의 첫 여권이 나왔어요!`;
-  ctx.font = `${title.length > 14 ? 66 : 78}px ${JUA}`;
-  ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  ctx.fillText(title, 540, 330); ctx.shadowColor = 'transparent';
-  // hashtag pill
-  ctx.font = `56px ${JUA}`;
-  const tw = ctx.measureText(CONFIG.hashtag).width + 96;
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
-  rr(ctx, 540 - tw / 2, 1700, tw, 100, 50); ctx.fillStyle = CREAM; ctx.fill(); ctx.restore();
-  ctx.fillStyle = '#147550'; ctx.textAlign = 'center'; ctx.fillText(CONFIG.hashtag, 540, 1770);
-  ctx.fillStyle = 'rgba(255,248,231,0.72)'; ctx.font = `600 30px ${SANS}`; ctx.fillText('테일포트에서 우리 아이 여권 만들기', 540, 1862);
+  ctx.fillStyle = FOIL; ctx.font = `600 40px ${DISPLAY}`; spaced(ctx, 'TAILPORT', 540, 206, 12);
+  const title = `${petName()}의 첫 여권`;
+  ctx.textAlign = 'center'; ctx.fillStyle = CREAM; ctx.font = `700 ${title.length > 12 ? 74 : 92}px ${DISPLAY}`;
+  ctx.fillText(title, 540, 338);
+  ctx.font = `700 48px ${SANS}`; ctx.fillText(CONFIG.hashtag, 540, 1744);
+  ctx.fillStyle = 'rgba(255,249,234,0.74)'; ctx.font = `500 32px ${SANS}`; ctx.fillText('테일포트에서 만들었어요', 540, 1802);
   return c;
-}
-
-// Gold sparkles that twinkle, brighter once the passport is open.
-function twinkle(ctx, t, open) {
-  ctx.save();
-  SPARKS.forEach(([x, y, s], i) => {
-    const a = (0.25 + 0.75 * Math.abs(Math.sin(t * 1.8 + i * 1.3))) * (0.45 + 0.55 * open);
-    ctx.globalAlpha = a; ctx.fillStyle = i % 3 ? FOIL : CREAM;
-    spark(ctx, x, y, 16 * s * (0.8 + 0.4 * open));
-  });
-  ctx.restore();
 }
 
 // ---------- timing (same keyframes and easing as the CSS animation) ----------
@@ -365,19 +225,20 @@ function track(p, frames, ease) {
 }
 
 export async function buildScene() {
-  await Promise.all([`48px ${JUA}`, `700 30px 'Noto Sans KR'`, `600 30px 'Noto Sans KR'`, `500 30px 'Noto Sans KR'`, `500 30px 'IBM Plex Mono'`].map((f) => document.fonts.load(f).catch(() => {})));
-  const [data, cover] = await Promise.all([dataPage(), coverPortrait()]);
+  const m = model(), kr = '테일포트여권반려동물부탁드려요번호이름생일별명털색직업특기보호자첫꾸미기자랑스터고마워에서만들었어요의새해복많받개냥행중멍';
+  await loadFonts(kr + Object.values(m).join('') + JSON.stringify(m.stamps) + requestPieces(m).map((i) => i.text || '').join('') + CONFIG.hashtag + 'TAILPORTPASS0123456789');
+  const seal = await svgImage(crestSvg(320, BLUE));
+  const [data, inside, cover, bg] = await Promise.all([page(dataPieces(m), [25, 25, 49, 49]), page(requestPieces(m), [49, 49, 25, 25]), coverPortrait(), background()]);
   // cover face as it lies on the closed booklet: portrait turned 90° clockwise (the booklet itself starts at -90°)
   const face = canvas(BW + PAD * 2, BH + PAD * 2), f = face.getContext('2d');
   f.translate(face.width, 0); f.rotate(Math.PI / 2); f.drawImage(cover, 0, 0);
-  return { bg: background(), inside: insidePage(), data, face };
+  return { bg, inside, data, face, seal };
 }
 
 // t in seconds. Animation starts at 0.4 s and runs 3 s like the app; the rest holds the open passport.
 export function drawFrame(ctx, scene, t) {
   ctx.drawImage(scene.bg, 0, 0);
   const p = Math.min(1, Math.max(0, (t - 0.4) / 3));
-  twinkle(ctx, t, p);
   const [rot, ty] = track(p, [[0, [-90, -0.5]], [0.14, [-90, -0.5]], [0.4, [0, -0.5]], [0.46, [0, -0.5]], [1, [0, 0]]], EASE);
   const [flip] = track(p, [[0, [0]], [0.44, [0]], [1, [180]]], EASE);
   const pp = Math.min(1, Math.max(0, (t - 0.4) / 3.6));
@@ -389,15 +250,15 @@ export function drawFrame(ctx, scene, t) {
   const cos = Math.cos((flip * Math.PI) / 180);
   // shadow + data page (lower half)
   ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.18)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 30;
-  rr(ctx, 0, BH, BW, BH, [0, 0, 34, 34]); ctx.fillStyle = '#E6F1F9'; ctx.fill(); ctx.restore();
+  rr(ctx, 0, BH, BW, BH, [25, 25, 49, 49]); ctx.fillStyle = '#E6F1F9'; ctx.fill(); ctx.restore();
   ctx.drawImage(scene.data, 0, BH);
-  if (pop > 0) pawStamp(ctx, BW - 105, BH + 485, 1.6 - 0.6 * pop, 0.9 * pop);
+  if (pop > 0) pawSeal(ctx, scene.seal, 1.6 - 0.6 * pop, 0.85 * pop);
   if (cos > 0) {
     // cover still closed or lifting: squashes toward the hinge (top edge of the lower half)
     const h = BH * cos;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.2)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24;
     ctx.drawImage(scene.face, -PAD, BH - PAD * cos, BW + PAD * 2, (BH + PAD * 2) * cos); ctx.restore();
-    ctx.fillStyle = `rgba(0,0,0,${(1 - cos) * 0.35})`; rr(ctx, 0, BH, BW, h, [0, 0, 34 * cos, 34 * cos]); ctx.fill();
+    ctx.fillStyle = `rgba(0,0,0,${(1 - cos) * 0.35})`; rr(ctx, 0, BH, BW, h, [22 * cos, 22 * cos, 45 * cos, 45 * cos]); ctx.fill();
   } else {
     const h = BH * -cos;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.16)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18;

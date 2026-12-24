@@ -21,19 +21,19 @@ const causes = {
 export function questions(a) {
   const smooth = a.stage === NONE;
   const followUp = smooth
-    ? { id: 'helpful', type: 'one', q: '진행할 때 가장 도움이 된 것이 있었나요?',
+    ? { id: 'helpful', type: 'one', q: '뭐가 제일 도움이 됐나요?',
         opts: ['단계별 안내', '입력 예시와 추천 항목', '사진 미리보기', '모르는 항목을 건너뛰는 기능', '특별히 없었어요', '기타'] }
-    : { id: 'barrier', type: 'one', q: '이 단계에서 가장 어려웠던 점은 무엇인가요?',
+    : { id: 'barrier', type: 'one', q: '어떤 점이 어려웠나요?',
         context: a.stage, opts: [...(causes[a.stage] || []), '화면이나 버튼이 작동하지 않았어요', '기타'] };
   return [
-    { id: 'ease', type: 'scale', q: '여권 만들기의 난이도는 어떻게 느껴졌나요?',
-      context: '기본 정보 입력부터 여권 발급까지 떠올려 주세요.', labels: difficulty },
-    { id: 'reason', type: 'text', q: '이 점수를 선택한 이유는 무엇인가요?',
-      context: a.ease && `${a.ease}점 · ${difficulty[a.ease - 1]}`, ph: '기억에 남는 순간이나 그렇게 느낀 이유를 적어 주세요.' },
-    { id: 'stage', type: 'one', q: '여권을 만들 때 가장 어려웠던 단계가 있었나요?',
+    { id: 'ease', type: 'scale', q: '여권 만들기, 쉬웠나요?',
+      context: '이름 적을 때부터 여권이 나올 때까지요.', labels: difficulty },
+    { id: 'reason', type: 'text', q: '왜 그렇게 느꼈나요?',
+      context: a.ease && `${a.ease}점 · ${difficulty[a.ease - 1]}`, ph: '편했던 점, 답답했던 점 아무거나 좋아요.' },
+    { id: 'stage', type: 'one', q: '어디가 제일 어려웠나요?',
       opts: [NONE, ...Object.keys(causes)] },
     followUp,
-    { id: 'design', type: 'scale', q: '완성된 여권 디자인에 대한 만족도는 어떤가요?',
+    { id: 'design', type: 'scale', q: '완성된 여권, 마음에 드나요?',
       labels: ['매우 불만족', '불만족', '보통', '만족', '매우 만족'], extra: true },
   ];
 }

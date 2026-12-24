@@ -1,23 +1,24 @@
 // Tailport PWA: router, screens and actions.
-import { CONFIG } from './config.js?v=15';
+import { CONFIG } from './config.js?v=16';
 import {
   state, save, reset, track, stamp, COATS, JOBS, SKILLS, ALLERGIES, coatList, coatName,
   isTester, checkCode, beforeDeadline, fmtDate, fmtBirth, age, petName, petWord, josa, ensurePassportNo,
-} from './store.js?v=15';
-import { ITEMS, SEASON, isOn, wearsFace } from './items.js';
-import { esc, icon, P, PAW, SPARK_FILL, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=15';
-import { openingStage, fitStages, replay, photoSrc, decoratedScene, coverBox, mrz, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=15';
+} from './store.js?v=16';
+import { ITEMS, SEASON, isOn, wearsFace } from './items.js?v=16';
+import { esc, icon, P, topbar, progress, stepLabel, toast, openSheet, closeSheet } from './ui.js?v=16';
+import { openingStage, fitStages, replay, photoSrc, decoratedScene, stickerSrc, itemThumb, itemName, itemShort } from './passport.js?v=16';
+import { pageSvg, dataPieces, model, SAMPLE, STAMP_ART, stampSvg, stampFrame } from './booklet.js?v=16';
 import { questions, answerLines, SURVEY_VERSION } from './survey.js';
-import { birthFromParts, birthOptions } from './birth.js?v=15';
+import { birthFromParts, birthOptions } from './birth.js?v=16';
 import { readPhoto } from './photo.js';
 import { headOf, makeSticker, warmUp } from './cutout.js';
-import { makeStoryVideo } from './video.js?v=15';
+import { makeStoryVideo } from './video.js?v=16';
 
 const app = document.getElementById('app');
 const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 const issued = () => !!state.issuedAt;
 const go = (hash) => { location.hash = hash; };
-const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#F2A03D"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#F2A03D" stroke-width="2" stroke-linecap="round"/></svg>';
+
 
 // ---------- item rules ----------
 const PREMIUM = ITEMS.filter((x) => x.price && !x.season);
@@ -33,31 +34,30 @@ const S = {};
 
 S.welcome = () => {
   const code = state.pendingCode;
-  return `<div class="scr white">
-  <header class="topbar"><span class="jua" style="font-size:22px;color:var(--green)">Tailport</span><span></span></header>
-  <div class="flatlay" aria-hidden="true">
-    <div style="position:absolute;left:50%;top:44px;margin-left:-10px;transform:rotate(8deg)">${coverBox(150, 219, 'box-shadow:0 2px 4px rgba(0,0,0,.1),0 18px 36px rgba(0,0,0,.2)')}</div>
-    <div class="obj" style="position:absolute;left:50%;top:176px;margin-left:-168px;width:196px;border-radius:14px;background:#FFFFFF;padding:10px 12px;transform:rotate(-7deg)">
-      <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--navy)"><span>PET ID CARD</span><span style="color:var(--green)">TAILPORT</span></div>
-      <div style="display:flex;gap:10px;margin-top:8px;align-items:center">
-        <img src="sample-pet.jpg" alt="" style="width:52px;height:64px;border-radius:6px;object-fit:cover">
-        <div><div class="jua" style="font-size:22px;color:var(--navy)">보리</div><div style="font-size:11px;font-weight:600;color:var(--ink3);letter-spacing:.06em">BORI · 220412</div></div>
-      </div>
-    </div>
-    <div style="position:absolute;left:50%;top:40px;margin-left:-160px;width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 3px #B42318,inset 0 0 0 7px #E3F1E9,inset 0 0 0 9px #B42318;color:#B42318;display:grid;place-items:center;text-align:center;transform:rotate(-14deg)"><span><span style="display:block;font-size:10px;font-weight:700;letter-spacing:.14em">WOOF AIR</span><span class="jua" style="display:block;font-size:17px;line-height:22px">첫 여권</span><span style="display:block;font-size:10px;font-weight:700">TAILPORT</span></span></div>
-    <div style="position:absolute;right:22px;bottom:26px;width:54px;height:54px;border-radius:50%;box-shadow:inset 0 0 0 2.5px #2C5A8A,inset 0 0 0 5px #E3F1E9,inset 0 0 0 6.5px #2C5A8A;display:grid;place-items:center;transform:rotate(12deg)"><svg width="22" height="22" viewBox="0 0 24 24" fill="#2C5A8A">${PAW}</svg></div>
+  return `<div class="scr green fill">
+  <header class="topbar"><span class="word">Tailport</span></header>
+  <div class="hero-stage">${openingStage(SAMPLE, true)}</div>
+  <div class="hero-copy">
+    <h1>우리 아이 첫 여권</h1>
+    <p class="sub">사진 한 장이면 3분 안에 나와요. 밥이랑 약,<br>못 먹는 것도 같이 적어 둘 수 있어요.</p>
   </div>
-  <div style="display:grid;gap:10px;padding-top:6px">
-    <h1>우리 아이 첫 여권,<br>같이 만들어요</h1>
-    <p class="sub">사진 한 장과 몇 가지 소개면 3분 안에 여권이 나와요. 예쁘게 꾸며서 인스타에 자랑해 보세요.</p>
-  </div>
-  ${code ? `<div class="banner"><span class="b-ic">${SPARK_FILL}</span><div style="flex:1;min-width:0"><div class="b-t">테스터 초대 코드가 있어요</div><div class="b-s">${esc(code)} · 여권을 만들면 프리미엄 꾸미기가 열려요</div></div></div>` : ''}
   <div class="bottom">
-    <a class="btn primary" href="#/pet">여권 만들기 시작</a>
-    <p class="hint" style="text-align:center;margin:6px 0 0">가입 없이 시작해요. 정보는 이 휴대폰에만 저장돼요.</p>
+    <a class="btn cream" href="#/pet">여권 만들기</a>
+    <p class="hint">${code ? `초대받으셨네요! 꾸미기가 전부 무료예요.` : '가입 없이 바로 만들어요. 정보는 이 휴대폰에만 저장돼요.'}</p>
   </div>
 </div>`;
 };
+
+const BREEDS = {
+  dog: ['믹스', '말티즈', '푸들', '포메라니안', '비숑 프리제', '웰시코기', '시츄', '진돗개', '치와와', '골든 리트리버', '시바견', '닥스훈트', '요크셔테리어', '프렌치 불도그', '말티푸', '보더콜리', '사모예드', '비글'],
+  cat: ['믹스', '코리안 숏헤어', '러시안 블루', '브리티시 숏헤어', '스코티시 폴드', '먼치킨', '페르시안', '랙돌', '샴', '노르웨이 숲', '아비시니안', '벵갈'],
+};
+// Suggestions under the breed field narrow down while typing.
+function breedChips() {
+  const v = state.pet.breed.trim(), all = BREEDS[state.pet.species === 'cat' ? 'cat' : 'dog'];
+  const hit = v && !all.includes(v) ? all.filter((b) => b.replaceAll(' ', '').includes(v.replaceAll(' ', ''))) : all;
+  return hit.map((b) => `<button type="button" class="chip" data-act="breed" data-v="${b}" aria-pressed="${b === v}">${b}</button>`).join('');
+}
 
 // Store the precision the guardian chose: YYYY, YYYY-MM, YYYY-MM-DD or empty.
 function birthFields(value) {
@@ -109,12 +109,12 @@ S.pet = (q) => {
   ${edit ? topbar({ back: '#/data', title: '기본 정보 고치기' }) : `<header class="topbar"><a class="icon-btn" href="#/welcome" aria-label="뒤로">${icon(P.back)}</a>${progress(1)}${stepLabel(1)}</header>`}
   ${edit ? '' : '<h1>어떤 친구의 여권을<br>만들까요?</h1>'}
   <div style="display:flex;gap:10px">
-    <button class="choice" data-act="species" data-v="dog" aria-pressed="${p.species === 'dog'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${PAW}</svg>강아지</button>
-    <button class="choice" data-act="species" data-v="cat" aria-pressed="${p.species === 'cat'}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${PAW}</svg>고양이</button>
+    <button class="choice" data-act="species" data-v="dog" aria-pressed="${p.species === 'dog'}">${icon(P.dog, 28, 'currentColor', '1.7')}강아지</button>
+    <button class="choice" data-act="species" data-v="cat" aria-pressed="${p.species === 'cat'}">${icon(P.cat, 28, 'currentColor', '1.7')}고양이</button>
   </div>
   <label class="field"><span class="label">이름</span><input class="input" data-bind="pet.name" value="${esc(p.name)}" placeholder="예: 보리" maxlength="10" autocomplete="off" enterkeyhint="next"></label>
-  <label class="field"><span class="label">품종</span><input class="input" data-bind="pet.breed" value="${esc(p.breed)}" placeholder="${p.species === 'cat' ? '예: 코리안 숏헤어' : '예: 웰시코기'}" maxlength="16" list="breeds" autocomplete="off"></label>
-  <datalist id="breeds">${(p.species === 'cat' ? ['코리안 숏헤어', '러시안 블루', '브리티시 숏헤어', '스코티시 폴드', '먼치킨', '페르시안', '랙돌', '믹스'] : ['말티즈', '푸들', '포메라니안', '비숑 프리제', '시츄', '웰시코기', '진돗개', '골든 리트리버', '치와와', '믹스']).map((b) => `<option value="${b}">`).join('')}</datalist>
+  <div class="field"><label class="label" for="breed">품종</label><input class="input" id="breed" data-bind="pet.breed" value="${esc(p.breed)}" placeholder="직접 쓰거나 아래에서 골라요" maxlength="16" autocomplete="off">
+    <div class="chips scroll" data-breeds>${breedChips()}</div></div>
   ${birthFields(p.birth)}
   <div class="field"><span class="label">성별</span>
     <div class="seg"><button data-act="sex" data-v="m" aria-pressed="${p.sex === 'm'}">남아</button><button data-act="sex" data-v="f" aria-pressed="${p.sex === 'f'}">여아</button></div>
@@ -134,13 +134,9 @@ S.photo = (q) => {
   ${edit ? topbar({ back: '#/data', title: '여권 사진 바꾸기' }) : `<header class="topbar"><a class="icon-btn" href="#/pet" aria-label="뒤로">${icon(P.back)}</a>${progress(2)}${stepLabel(2)}</header>`}
   <h1>${name} 얼굴이 잘 보이는<br>사진을 골라 주세요</h1>
   <div class="photo-frame">${has ? `<img src="${state.photo}" alt="${name} 여권 사진">` : `<span class="guide"></span><span style="color:#B0B8C1;display:grid;justify-items:center;gap:6px;font-size:14px;font-weight:600">${icon(P.camera, 36, '#B0B8C1')}사진을 넣어 주세요</span>`}</div>
-  <div class="photo-note" role="status">${photoJob.status ? `<span class="spin"></span>${photoJob.status}` : photoJob.error ? `<span class="err">${photoJob.error}</span>` : 'JPG · PNG · HEIC · HEIF 사진을 사용할 수 있어요.'}</div>
+  <div class="photo-note" role="status">${photoJob.status ? `<span class="spin"></span>${photoJob.status}` : photoJob.error ? `<span class="err">${photoJob.error}</span>` : ''}</div>
   ${has ? stickerRow() : ''}
-  <ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:14px;color:var(--ink2);font-weight:500">
-    <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}정면에 가까울수록 여권 사진다워요</li>
-    <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}간식을 카메라 위에 들면 렌즈를 봐요</li>
-    <li style="display:flex;gap:8px;align-items:center">${icon(P.check, 18, '#147550', '2.4')}밝은 곳에서 찍으면 털 색이 예쁘게 나와요</li>
-  </ul>
+  <p class="hint" style="margin:0;text-align:center">밝은 곳에서 정면을 볼 때가 제일 잘 나와요.<br>간식을 카메라 위에 들면 렌즈를 봐요.</p>
   <input type="file" ${photoJob.status ? 'disabled' : ''} accept="image/*,image/heic,image/heif,.heic,.heif" capture="environment" id="cam" class="sr" data-photo>
   <input type="file" ${photoJob.status ? 'disabled' : ''} accept="image/*,image/heic,image/heif,.heic,.heif" id="lib" class="sr" data-photo>
   <div class="sticky-bottom">
@@ -188,15 +184,7 @@ async function ensureSticker() {
   }
 }
 
-const previewCard = () => {
-  const pr = state.profile, c = coatList()[pr.coat] || COATS[0];
-  return `<div class="card obj" style="padding:14px;display:flex;gap:12px;align-items:center;background:#E6F1F9;background-image:repeating-radial-gradient(circle at 20% 50%,rgba(47,95,138,.06) 0 1px,transparent 1px 7px)" aria-label="정보면 미리보기">
-    <img src="${photoSrc()}" alt="" style="width:64px;height:80px;border-radius:6px;object-fit:cover;flex:none;background:#DCE6EE">
-    <div style="flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px">
-      ${[['별명 NICK', `<span data-pv="nick">${esc(pr.nick) || '-'}</span>`], ['털 색 COAT', `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:12px;height:12px;border-radius:50%;flex:none;background:linear-gradient(135deg,${c.a} 50%,${c.b} 50%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)"></span>${esc(c.name)}</span>`], ['직업 JOB', `<span data-pv="job">${esc(pr.job) || '-'}</span>`], ['특기 SKILL', `<span data-pv="skill">${esc(pr.skill) || '-'}</span>`]]
-        .map(([l, v]) => `<div style="min-width:0"><div class="dp-l">${l}</div><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</div></div>`).join('')}
-    </div></div>`;
-};
+const previewCard = () => `<div class="page-live" data-page role="img" aria-label="정보면 미리보기">${pageSvg(dataPieces(), '100%', '100%')}</div>`;
 
 S.profile = (q) => {
   const pr = state.profile, edit = q.edit, name = petName();
@@ -231,8 +219,8 @@ S.care = (q) => {
     <input class="input" data-bind="care.allergyOther" value="${esc(c.allergyOther)}" placeholder="그 밖에 있다면 적어 주세요" maxlength="30">
   </section>
   <section class="card" style="display:grid;gap:12px"><h2 style="font-size:18px">식사</h2>
-    <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;font-weight:600;color:var(--ink2)">하루</span><span class="stepper"><button data-act="step" data-key="meals" data-d="-1" aria-label="한 번 줄이기">−</button><output>${c.meals}번</output><button data-act="step" data-key="meals" data-d="1" aria-label="한 번 늘리기">+</button></span></div>
-    <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;font-weight:600;color:var(--ink2)">한 번에</span><span class="stepper"><button data-act="step" data-key="gram" data-d="-10" aria-label="10그램 줄이기">−</button><output>${c.gram}g</output><button data-act="step" data-key="gram" data-d="10" aria-label="10그램 늘리기">+</button></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;font-weight:600;color:var(--ink2)">하루</span><span class="stepper"><button data-act="step" data-key="meals" data-d="-1" aria-label="한 번 줄이기">${icon(P.minus, 18)}</button><output>${c.meals}번</output><button data-act="step" data-key="meals" data-d="1" aria-label="한 번 늘리기">${icon(P.plus, 18)}</button></span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;font-weight:600;color:var(--ink2)">한 번에</span><span class="stepper"><button data-act="step" data-key="gram" data-d="-10" aria-label="10그램 줄이기">${icon(P.minus, 18)}</button><output>${c.gram}g</output><button data-act="step" data-key="gram" data-d="10" aria-label="10그램 늘리기">${icon(P.plus, 18)}</button></span></div>
   </section>
   <section class="card" style="display:grid;gap:10px"><h2 style="font-size:18px">매일 먹는 약</h2>
     ${meds || '<p class="hint" style="margin:0">없으면 그냥 넘어가도 돼요.</p>'}
@@ -243,24 +231,22 @@ S.care = (q) => {
 </div>`;
 };
 
-S.issued = () => `<div class="scr">
+S.issued = () => `<div class="scr green fill">
   ${topbar({ back: '#/home', label: '닫기', close: true })}
-  <div style="display:grid;gap:6px"><h1>${esc(petName())}의 여권이 나왔어요!</h1><p class="sub">여권 번호 ${esc(state.passportNo)} · 첫 도장을 찍었어요.</p></div>
-  ${openingStage()}
-  <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${esc(CONFIG.hashtag)}</span>
-    <button class="chip" style="height:40px;background:#fff" data-act="replay">${icon(P.replay, 18)}다시 열어 보기</button></div>
+  <div class="hero-copy" style="padding-top:0"><h1>${esc(petName())} 여권이 나왔어요</h1></div>
+  <div class="hero-stage">${openingStage()}</div>
+  <button class="ghost" data-act="replay">${icon(P.replay, 17)}다시 펼치기</button>
   <div class="bottom">
-    <a class="btn primary" href="#/share">${icon(P.insta, 20)}인스타 스토리에 자랑하기</a>
-    <a class="btn text" href="#/home">여권 보러 갈게요</a>
+    <a class="btn cream" href="#/share">${icon(P.insta, 20)}스토리에 자랑하기</a>
+    <a class="btn text" href="#/home">여권 보러 가기</a>
   </div>
 </div>`;
 
+// A ticket stub: the tester benefit.
 function testerBanner() {
-  if (isTester()) {
-    return `<a class="banner solid" href="#/deco">${SPARK_FILL}<div style="flex:1;min-width:0"><div class="b-t">시범 테스터 혜택 적용 중 · ${CONFIG.deadlineLabel}까지</div><div class="b-s">프리미엄 ${PREMIUM.length}개 + ${SEASON.name} ${HIDDEN.length}개 무료</div></div>${icon(P.chev, 18, '#fff')}</a>`;
-  }
-  if (!beforeDeadline()) return '';
-  return `<a class="banner" href="#/unlock"><span class="b-ic">${SPARK_FILL}</span><div style="flex:1;min-width:0"><div class="b-t">${state.pendingCode ? '초대 코드가 도착했어요' : 'SNS 테스터 초대를 받으셨나요?'}</div><div class="b-s">프리미엄 ${PREMIUM.length}개 + ${SEASON.name} 무료 · ${CONFIG.deadlineLabel}까지</div></div>${icon(P.chev, 18, '#8B95A1')}</a>`;
+  const open = isTester();
+  if (!open && !beforeDeadline()) return '';
+  return `<a class="ticket" href="${open ? '#/deco' : '#/unlock'}"><span class="tk-main"><b>${open ? '꾸미기가 전부 열려 있어요' : '초대 코드가 있나요?'}</b><span>${open ? `${PREMIUM.length + HIDDEN.length}개 모두 무료` : '넣으면 꾸미기가 전부 무료예요'}</span></span><span class="tk-stub">${CONFIG.deadlineLabel}<small>까지</small></span></a>`;
 }
 
 function installHint() {
@@ -270,29 +256,26 @@ function installHint() {
   const body = ios
     ? '<b>홈 화면에 추가하면 앱처럼 써요</b><br>아래 공유 버튼을 누르고 ‘홈 화면에 추가’를 골라 주세요.'
     : deferredInstall ? '<b>홈 화면에 추가하면 앱처럼 써요</b><br>설치 없이 바로 열 수 있어요.' : '<b>홈 화면에 추가하면 앱처럼 써요</b><br>브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 주세요.';
-  return `<div class="install">${icon(P.home, 20, '#147550')}<div style="flex:1">${body}${!ios && deferredInstall ? '<div style="margin-top:8px"><button class="chip" data-act="install" style="background:var(--green);color:#fff;box-shadow:none">홈 화면에 추가</button></div>' : ''}</div><button class="icon-btn x" data-act="close-install" aria-label="안내 닫기">${icon(P.close, 18, '#8B95A1')}</button></div>`;
+  return `<div class="install">${icon(P.home, 22, '#147550')}<div style="flex:1">${body}${!ios && deferredInstall ? '<div style="margin-top:8px"><button class="chip" data-act="install" style="background:var(--green);color:#fff;box-shadow:none">홈 화면에 추가</button></div>' : ''}</div><button class="icon-btn x" data-act="close-install" aria-label="안내 닫기">${icon(P.close, 18, '#8B95A1')}</button></div>`;
 }
 
 S.home = () => {
-  const n = Object.keys(state.stamps).length;
-  const surveyDone = !!state.survey;
-  return `<div class="scr">
-  <header class="topbar"><span class="jua" style="font-size:22px;color:var(--green)">Tailport</span><a class="icon-btn" style="margin:0 -12px 0 0" href="#/data" aria-label="정보면 보기">${icon(P.doc)}</a></header>
-  <h1 style="margin-top:-4px">${esc(petName())}의 여권</h1>
-  ${openingStage()}
-  <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:600;color:var(--ink2)">${fmtDate(state.issuedAt)} 발급 · 도장 ${n}개</span>
-    <button class="chip" style="height:40px;background:#fff" data-act="replay">${icon(P.replay, 18)}다시 열기</button></div>
-  <nav class="tiles" aria-label="여권 메뉴">
-    <a class="tile" href="#/data"><span class="ic">${icon(P.doc, 20)}</span>정보면</a>
-    <a class="tile" href="#/stamps"><span class="ic">${icon(P.stamp, 20)}</span>도장</a>
-    <a class="tile" href="#/deco"><span class="ic">${icon(P.brush, 20)}</span>꾸미기${isTester() && !state.stamps.deco ? '<span class="dot" aria-label="새 아이템"></span>' : ''}</a>
-    <a class="tile" href="#/share"><span class="ic">${icon(P.insta, 20)}</span>자랑하기</a>
+  const n = Object.keys(state.stamps).length, name = esc(petName());
+  const row = (attrs, ic, title, sub, tag = 'a') => `<${tag} class="line" ${attrs}>${icon(ic, 23, 'currentColor', '1.7')}<span class="t">${title}<span class="s">${sub}</span></span>${icon(P.chev, 17, 'currentColor')}</${tag}>`;
+  return `<div class="scr home">
+  <section class="green">
+    <header class="topbar"><span class="word">Tailport</span><button class="ghost" data-act="replay">${icon(P.replay, 17)}다시 펼치기</button></header>
+    <h1>${name}의 여권</h1>
+    ${openingStage()}
+  </section>
+  <div class="duo"><a class="btn weak" href="#/deco">${icon(P.brush, 20)}꾸미기</a><a class="btn primary" href="#/share">${icon(P.insta, 20)}자랑하기</a></div>
+  <nav class="lines" aria-label="여권 메뉴">
+    ${row('href="#/data"', P.doc, '정보면', '밥, 약, 못 먹는 것까지 한 번에')}
+    ${row('href="#/stamps"', P.stamp, '도장', `${STAMPS.length}개 중 ${n}개 모았어요`)}
+    ${state.survey ? '' : row('href="#/survey"', P.chat, '써 보니 어땠나요?', '질문 5개, 2분이면 끝나요')}
+    ${row('data-act="goods"', P.tag, '실물 여권', '아직 만드는 중이에요', 'button')}
   </nav>
   ${testerBanner()}
-  <button class="row-link" data-act="goods"><span class="t">실물 여권으로 받아 보기 <span class="tag dev">개발 중</span><span class="s">여권 수첩 · 여권 카드 · 이름표</span></span>${icon(P.chev, 18, '#8B95A1')}</button>
-  ${surveyDone
-    ? `<div class="row-link" style="background:transparent;padding:4px 4px 0"><span class="t muted" style="font-weight:500;font-size:14px">설문까지 해 주셔서 고마워요. 계속 편하게 써 주세요!</span></div>`
-    : `<a class="row-link" href="#/survey" style="background:var(--navy);color:#fff"><span class="t">여권 만들기는 어땠나요?<span class="s" style="color:rgba(255,255,255,.75)">설문 5문항 · 약 2분</span></span>${icon(P.chev, 18, '#fff')}</a>`}
   ${installHint()}
 </div>`;
 };
@@ -302,26 +285,15 @@ S.data = () => {
   const allergy = [...c.allergies, c.allergyOther.trim()].filter(Boolean).join(', ') || '없어요';
   const meds = c.meds.length ? c.meds.map((m) => `${esc(m.name)} · ${esc(m.time)}`).join('<br>') : '없어요';
   const sex = `${p.sex === 'm' ? '남아' : '여아'}${p.neut ? ' · 중성화' : ''}`;
-  const kv = (l, v) => `<div><div class="dp-l">${l}</div><div class="dp-v">${v}</div></div>`;
+  const facts = (list) => `<dl>${list.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
   return `<div class="scr">
   ${topbar({ back: '#/home', title: '정보면', right: `<button class="icon-btn" style="margin:0 -12px 0 0" data-act="edit-menu" aria-label="정보 고치기">${icon(P.edit)}</button>` })}
-  <section class="datapage obj" aria-label="${esc(petName())} 여권 정보면">
-    <div style="padding:16px 18px 6px;display:flex;justify-content:space-between;align-items:baseline;color:var(--navy)"><span class="jua" style="font-size:15px">반려동물 여권 <span style="font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.12em">PET PASSPORT</span></span><span style="font-size:12px;font-weight:600;letter-spacing:.04em">No. ${esc(state.passportNo)}</span></div>
-    <div style="display:flex;gap:14px;padding:8px 18px 14px;align-items:center">
-      <img src="${photoSrc()}" alt="${esc(petName())} 여권 사진" style="width:92px;height:115px;border-radius:6px;object-fit:cover;flex:none;background:#DCE6EE">
-      <div style="min-width:0"><div class="dp-l">이름 / NAME</div><div class="jua" style="font-size:30px;line-height:38px;color:var(--navy)">${esc(petName())}</div><div style="font-size:13px;font-weight:600;color:var(--navy)">${esc([p.breed || petWord(), age(p.birth)].filter(Boolean).join(' · '))}</div></div>
-    </div>
-    <div class="dp-grid" style="padding:0 18px 16px">
-      ${kv(({ 4: '출생 연도', 7: '생년월' }[p.birth?.length] || '생년월일') + ' / BIRTH', esc(fmtBirth(p.birth)) || '-')}${kv('성별 / SEX', sex)}
-      ${kv('별명 / NICK', esc(pr.nick) || '-')}${kv('털 색 / COAT', esc(coatName()))}
-      ${kv('직업 / JOB', esc(pr.job) || '-')}${kv('특기 / SKILL', esc(pr.skill) || '-')}
-      ${kv('발급일 / ISSUED', fmtDate(state.issuedAt))}${kv('보호자 / GUARDIAN', esc(state.guardian) || '-')}
-    </div>
-    <div class="mrz" aria-hidden="true" style="padding:10px 18px 14px;background:rgba(255,255,255,.45)">${mrz()}</div>
+  <div class="page-live" role="img" aria-label="${esc(petName())} 여권 정보면">${pageSvg(dataPieces(), '100%', '100%')}</div>
+  <section class="facts"><h2>돌봄 정보</h2>
+    ${facts([['못 먹는 것', esc(allergy)], ['밥', `하루 ${c.meals}번, 한 번에 ${c.gram}g`], ['매일 먹는 약', meds], ['그 밖에', esc(c.note) || '-']])}
   </section>
-  <section class="card" style="display:grid;gap:12px">
-    <h2 style="font-size:18px">돌봄 정보</h2>
-    ${[['알레르기', esc(allergy)], ['식사', `하루 ${c.meals}번 · 한 번에 ${c.gram}g`], ['매일 먹는 약', meds], ['그 밖에', esc(c.note) || '-']].map(([l, v]) => `<div style="display:flex;gap:12px;font-size:15px;line-height:22px"><span class="muted" style="width:88px;flex:none;font-weight:600">${l}</span><span style="font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere">${v}</span></div>`).join('')}
+  <section class="facts"><h2>기본 정보</h2>
+    ${facts([['이름', esc(petName())], ['품종', esc(p.breed) || '-'], [({ 4: '출생 연도', 7: '생년월' }[p.birth?.length] || '생년월일'), esc([fmtBirth(p.birth), age(p.birth)].filter(Boolean).join(' · ')) || '-'], ['성별', sex], ['별명', esc(pr.nick) || '-'], ['털 색', esc(coatName())], ['직업', esc(pr.job) || '-'], ['특기', esc(pr.skill) || '-'], ['보호자', esc(state.guardian) || '-'], ['여권번호', esc(state.passportNo)], ['발급일', fmtDate(state.issuedAt)]])}
   </section>
   <button class="btn neutral" data-act="edit-menu">${icon(P.edit, 20)}정보 고치기</button>
   <button class="btn text" data-act="reset" style="color:var(--ink4);font-size:14px">처음부터 다시 만들기</button>
@@ -329,25 +301,23 @@ S.data = () => {
 };
 
 const STAMPS = [
-  { id: 'issued', top: 'FIRST', mid: '첫 여권', color: '#B42318', what: '여권을 만들었어요', how: '' },
-  { id: 'deco', top: 'STYLE', mid: '첫 꾸미기', color: '#147550', what: '여권을 꾸몄어요', how: '꾸미기에서 아이템을 장착하면 찍혀요' },
-  { id: 'share', top: 'HELLO', mid: '첫 자랑', color: '#1B64DA', what: '인스타에 자랑했어요', how: '자랑하기에서 스토리에 올리면 찍혀요' },
-  { id: 'tester', top: SEASON.stamp, mid: '테스터', color: '#C8323C', what: '시범 테스터가 됐어요', how: `초대 코드를 넣으면 찍혀요 · ${CONFIG.deadlineLabel}까지` },
-  { id: 'survey', top: 'THANK YOU', mid: '고마워요', color: '#8A5A0B', what: '설문을 마쳤어요', how: '설문 5문항을 마치면 찍혀요' },
+  { id: 'issued', what: '여권을 만들었어요', how: '' },
+  { id: 'deco', what: '여권을 꾸몄어요', how: '여권을 꾸미면 찍혀요' },
+  { id: 'share', what: '인스타에 자랑했어요', how: '스토리에 올리면 찍혀요' },
+  { id: 'tester', what: '테스터가 됐어요', how: '초대 코드를 넣으면 찍혀요' },
+  { id: 'survey', what: '의견을 들려줬어요', how: '질문 5개에 답하면 찍혀요' },
 ];
 
 S.stamps = () => {
-  const cards = STAMPS.map((s) => {
+  const tilt = [-7, 6, -4, 8, -6], n = Object.keys(state.stamps).length;
+  const cells = STAMPS.map((s, i) => {
     const t = state.stamps[s.id];
-    return t
-      ? `<div class="stampc"><span class="ring" style="box-shadow:inset 0 0 0 2.5px ${s.color},inset 0 0 0 6px #FBF9F3,inset 0 0 0 7.5px ${s.color};color:${s.color}"><span><span style="display:block;font-size:10px;font-weight:700;letter-spacing:.12em">${s.top}</span><span class="jua" style="display:block;font-size:17px;line-height:22px">${s.mid}</span><span style="display:block;font-size:10px;font-weight:700">${fmtDate(t).slice(2)}</span></span></span><span class="what">${s.what}</span></div>`
-      : `<div class="stampc off"><span class="ring"><span class="jua" style="font-size:16px">${s.mid}</span></span><span class="what" style="color:var(--ink4)">${s.how}</span></div>`;
+    return `<li class="${t ? '' : 'off'}"><span class="st" style="transform:rotate(${t ? tilt[i] : 0}deg)">${t ? stampSvg(s.id, fmtDate(t), 132) : `${stampFrame(s.id, 132)}<b>${STAMP_ART[s.id].mid}</b>`}</span><span>${t ? s.what : s.how}</span></li>`;
   }).join('');
-  const n = Object.keys(state.stamps).length;
-  return `<div class="scr">
+  return `<div class="scr white">
   ${topbar({ back: '#/home', title: '도장' })}
-  <div style="display:grid;gap:6px"><h1>도장 ${n}개를 모았어요</h1><p class="sub">테스트하면서 할 일마다 도장이 찍혀요. 정식 버전에서는 돌봄을 맡길 때마다 쌓여요.</p></div>
-  <div class="stamps">${cards}</div>
+  <div style="display:grid;gap:6px"><h1>도장 ${n}개를 모았어요</h1><p class="sub">모은 도장은 여권 첫 장에 그대로 찍혀요.</p></div>
+  <ul class="stamps">${cells}</ul>
 </div>`;
 };
 
@@ -355,7 +325,7 @@ S.stamps = () => {
 function decoTile(it, d) {
   const on = it.id === 'bori' ? wearsFace(d) : isOn(it, d);
   let badge;
-  if (it.season) badge = '<span class="badge season">히든 · 무료</span>';
+  if (it.season) badge = '<span class="badge season">새해 한정</span>';
   else if (it.owned) badge = '<span class="badge own">보유</span>';
   else if (!it.price) badge = '<span class="badge free">무료</span>';
   else if (isTester()) badge = `<span class="was">${won(it.price)}</span><span class="badge tfree">무료</span>`;
@@ -367,7 +337,7 @@ function decoTile(it, d) {
 // Fine-tuning for the hat: heads differ, so the automatic fit can be nudged.
 function hatTools() {
   const b = (v, label, txt) => `<button data-act="hat-fit" data-v="${v}" aria-label="${label}">${txt}</button>`;
-  return `<div class="hat-tools" role="group" aria-label="모자 맞추기"><span>모자는 끌어서 이동</span>${b('small', '모자 작게', '−')}${b('big', '모자 크게', '＋')}${b('left', '왼쪽으로 기울이기', '↺')}${b('right', '오른쪽으로 기울이기', '↻')}${b('reset', '모자 위치 처음대로', '처음대로')}</div>`;
+  return `<div class="hat-tools" role="group" aria-label="모자 맞추기"><span>모자는 끌어서 이동</span>${b('small', '모자 작게', icon(P.minus, 18))}${b('big', '모자 크게', icon(P.plus, 18))}${b('left', '왼쪽으로 기울이기', icon(P.replay, 18))}${b('right', '오른쪽으로 기울이기', icon(P.turn, 18))}${b('reset', '모자 위치 처음대로', '처음대로')}</div>`;
 }
 
 S.deco = () => {
@@ -376,7 +346,7 @@ S.deco = () => {
   const kind = { c: 'case', h: 'charm', s: 'sticker', t: 'hat' }[tab];
   let grid;
   if (tab === 'x') {
-    const hint = `<div style="grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--red)">${SUN}${tester ? `시즌 한정 히든 ${HIDDEN.length}개 · ${CONFIG.deadlineLabel}까지만 받을 수 있어요` : `${SEASON.name} ${HIDDEN.length}개 · 테스터 초대 코드로 열려요 · ${CONFIG.deadlineLabel}까지`}</div>`;
+    const hint = `<div style="grid-column:1/-1;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--red)">${tester ? `${SEASON.tab} 아이템 ${HIDDEN.length}개, ${CONFIG.deadlineLabel}까지만 나와요` : `${SEASON.tab} 아이템 ${HIDDEN.length}개, 초대 코드를 넣으면 열려요`}</div>`;
     grid = hint + (tester ? HIDDEN.map((it) => decoTile(it, d)).join('') : HIDDEN.map(() => `<button class="shop-tile" data-act="locked" aria-label="숨겨진 새해 아이템, 테스터에게 열려요"><span class="th" style="background:var(--red-weak)"><span class="qbox">?</span></span><span class="nm" style="color:var(--ink2)">히든 아이템</span><span class="badge lock">테스터에게 열려요</span></button>`).join(''));
   } else {
     grid = ITEMS.filter((it) => it.kind === kind && !it.season).map((it) => decoTile(it, d)).join('');
@@ -384,7 +354,7 @@ S.deco = () => {
   const total = ITEMS.reduce((sum, it) => {
     return sum + (isOn(it, d) ? priceOf(it) : 0);
   }, 0);
-  const label = total ? `${won(total)}으로 장착하기` : tester ? '장착하기 · 테스터 무료' : '장착하기';
+  const label = total ? `${won(total)}으로 꾸미기` : '이대로 꾸미기';
   const tabBtn = (t, txt) => `<button role="tab" class="${t === 'x' ? 'x' : ''}" aria-selected="${tab === t}" data-act="deco-tab" data-v="${t}">${t === 'x' ? `<span class="reddot">${txt}</span>` : txt}</button>`;
   return `<div class="scr" style="gap:10px">
   ${topbar({ back: '#/home', title: '여권 꾸미기' })}
@@ -404,7 +374,7 @@ S.unlock = () => {
   if (!ui.codeInput && state.pendingCode) ui.codeInput = state.pendingCode;
   if (isTester()) {
     return `<div class="scr">${topbar({ back: '#/home', title: '테스터 혜택' })}
-      <div style="display:grid;gap:8px;justify-items:start"><span class="tag green">${esc(state.tester.code)}</span><h1>이미 테스터 혜택을<br>받고 계세요</h1><p class="sub">프리미엄 ${PREMIUM.length}개와 ${SEASON.name} ${HIDDEN.length}개가 모두 무료예요.</p></div>
+      <div style="display:grid;gap:8px;justify-items:start"><span class="tag green">${esc(state.tester.code)}</span><h1>꾸미기가<br>전부 열려 있어요</h1><p class="sub">${PREMIUM.length + HIDDEN.length}개를 마음껏 써 보세요.</p></div>
       <div class="bottom"><a class="btn primary" href="#/deco">꾸미러 가기</a></div></div>`;
   }
   const thumbs = PREMIUM.map((it) => `<div style="display:grid;gap:4px;justify-items:center;font-size:11px;font-weight:600;color:var(--ink3)"><span style="width:100%;aspect-ratio:1;border-radius:10px;background:#F2F4F6;display:grid;place-items:center;overflow:hidden"><span style="transform:scale(.62)">${itemThumb(it)}</span></span><span style="white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis">${esc(itemShort(it))}</span></div>`).join('');
@@ -412,7 +382,7 @@ S.unlock = () => {
   const closed = !beforeDeadline();
   return `<div class="scr">
   ${topbar({ back: '#/home', title: '테스터 혜택' })}
-  <div style="display:grid;gap:8px"><h1>체험해 주시는 분께<br>프리미엄 꾸미기를 드려요</h1><p class="sub">강아지 SNS 채널로 받은 초대 코드를 넣어 주세요.</p></div>
+  <div style="display:grid;gap:8px"><h1>초대 코드를 넣으면<br>꾸미기가 전부 열려요</h1><p class="sub">인스타나 DM으로 받은 코드를 적어 주세요.</p></div>
   <div class="field"><label class="label" for="code">초대 코드</label>
     <div style="display:flex;gap:8px"><input class="input" id="code" data-code value="${esc(ui.codeInput)}" placeholder="TAIL-SNS-0412" autocapitalize="characters" autocomplete="off" spellcheck="false" style="font-family:'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase" ${closed ? 'disabled' : ''}>
     <button class="btn weak" style="width:auto;flex:none;font-size:16px" data-act="check-code" ${closed ? 'disabled' : ''}>확인</button></div>
@@ -438,13 +408,13 @@ S.share = () => {
   const v = ui.story, busy = !v || v.busy;
   const pct = Math.round((ui.storyProgress || 0) * 100);
   let preview;
-  if (busy) preview = `<div style="position:relative;height:100%">${openingStage('radial-gradient(circle at 50% 55%, #2A6B4F 0, #0F5038 55%, #0A3626 100%)')}<div style="position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.92);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--green)"><div style="display:flex;justify-content:space-between"><span>스토리 영상 만드는 중</span><span data-pct>${pct}%</span></div><div style="height:4px;border-radius:9px;background:var(--green-weak);margin-top:6px;overflow:hidden"><span data-bar style="display:block;height:100%;width:${pct}%;background:var(--green);transition:width .2s"></span></div></div></div>`;
+  if (busy) preview = `<div style="position:relative;height:100%">${openingStage()}<div style="position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.92);border-radius:12px;padding:8px 10px;font-size:12px;font-weight:700;color:var(--green)"><div style="display:flex;justify-content:space-between"><span>스토리 영상 만드는 중</span><span data-pct>${pct}%</span></div><div style="height:4px;border-radius:9px;background:var(--green-weak);margin-top:6px;overflow:hidden"><span data-bar style="display:block;height:100%;width:${pct}%;background:var(--green);transition:width .2s"></span></div></div></div>`;
   else if (v.kind === 'video') preview = `<video src="${v.url}" autoplay muted loop playsinline aria-label="${esc(petName())} 여권이 열리는 스토리 영상" style="width:100%;height:100%;object-fit:cover;display:block"></video>`;
   else preview = `<img src="${v.url}" alt="${esc(petName())} 여권 스토리 이미지" style="width:100%;height:100%;display:block">`;
   const ready = !busy;
   return `<div class="scr">
   ${topbar({ back: '#/home', title: '자랑하기' })}
-  <div style="display:grid;gap:6px"><h1>인스타 스토리에<br>${esc(petName())} 여권을 자랑해요</h1><p class="sub">여권이 열리는 6초짜리 영상이에요. ${esc(CONFIG.hashtag)} 태그도 달아 주세요.</p></div>
+  <div style="display:grid;gap:6px"><h1>${esc(petName())} 여권 자랑하기</h1><p class="sub">여권이 펼쳐지는 6초 영상이에요.</p></div>
   ${inApp() ? `<div class="install" style="background:#FFF4D6">${icon(P.share, 20, '#8A5A0B')}<div style="flex:1"><b>앱 안 브라우저에서는 영상 공유가 안 될 수 있어요</b><br>오른쪽 위 ⋯ 메뉴에서 ‘다른 브라우저로 열기’를 눌러 주세요.</div></div>` : ''}
   <div style="display:grid;place-items:center"><div class="story-box">${preview}</div></div>
   <button class="chip" data-act="copy-tag" style="justify-self:center;height:40px;background:#fff">${icon(P.copy, 16)}${esc(CONFIG.hashtag)} 복사</button>
@@ -487,7 +457,7 @@ S.thanks = () => {
   return `<div class="scr white">
   ${topbar({ back: '#/home', label: '닫기', close: true })}
   <div style="display:grid;justify-items:center;gap:14px;text-align:center;margin-top:24px">
-    <span style="width:120px;height:120px;border-radius:50%;box-shadow:inset 0 0 0 3px #8A5A0B,inset 0 0 0 8px #fff,inset 0 0 0 10px #8A5A0B;color:#8A5A0B;display:grid;place-items:center;transform:rotate(-10deg)"><span><span style="display:block;font-size:11px;font-weight:700;letter-spacing:.14em">THANK YOU</span><span class="jua" style="display:block;font-size:22px;line-height:28px">고마워요</span><span style="display:block;font-size:11px;font-weight:700">${fmtDate(Date.now()).slice(2)}</span></span></span>
+    <span style="transform:rotate(-7deg)">${stampSvg('survey', fmtDate(Date.now()), 170)}</span>
     <h1>설문까지 마쳐 주셔서<br>정말 고마워요</h1>
     <p class="sub">${manual && !sent ? '아래 버튼으로 답변을 보내 주시면 테스트가 끝나요.' : '보내 주신 답변으로 테일포트를 더 좋게 만들게요.'}<br>${CONFIG.deadlineLabel}까지 편하게 계속 써 주세요.</p>
   </div>
@@ -525,6 +495,7 @@ function render(keepScroll = false) {
   if (keepScroll && key === lastRoute) { app.firstElementChild.style.animation = 'none'; window.scrollTo(0, y); } else window.scrollTo(0, 0);
   lastRoute = key;
   fitStages(app);
+  document.querySelector('meta[name="theme-color"]').content = ['welcome', 'home', 'issued'].includes(r.name) ? '#0D4633' : r.name === 'stamps' || r.name === 'thanks' ? '#FFFFFF' : '#F4F5F7';
   document.title = `Tailport · ${({ welcome: '시작하기', pet: '반려동물 정보', photo: '여권 사진', profile: '소개', care: '돌봄', issued: '여권 발급', home: '여권', data: '정보면', stamps: '도장', deco: '여권 꾸미기', unlock: '테스터 혜택', share: '자랑하기', survey: '설문', thanks: '고마워요' })[r.name] || ''}`;
   if (fresh) track('view', { s: r.name });
   if (fresh && r.name === 'photo') warmUp();
@@ -604,7 +575,7 @@ async function sendSurvey() {
 function goodsSheet() {
   openSheet(`<span class="s-ic" style="background:#FFF4D6;color:#B7791F">${icon(P.wrench, 30)}</span>
     <h2>실물 여권은 아직 개발 중이에요</h2>
-    <p class="sub">지금은 시범 테스트 기간이라 주문을 받지 않아요.<br>준비되면 가장 먼저 알려 드릴게요.</p>
+    <p class="sub">지금은 시범 테스트 기간이라 주문을 받지 않아요.<br>관심을 남겨 주시면 만들 때 참고할게요.</p>
     <div class="note">테스터 혜택인 여권 카드 무료 제작은 오픈하면 그대로 드려요</div>
     <div class="btns"><button class="btn primary" data-act="goods-alert">오픈 알림 받기</button><button class="btn text" data-act="sheet-close">여권으로 돌아가기</button></div>`, { label: '실물 여권 개발 중 안내' });
 }
@@ -616,14 +587,30 @@ function paySheet(total) {
     <div class="btns">${beforeDeadline() ? '<a class="btn primary" href="#/unlock" data-act="sheet-close-nav">초대 코드 넣기</a>' : ''}<button class="btn neutral" data-act="deco-free-only">무료 아이템만 장착하기</button><button class="btn text" data-act="sheet-close">더 둘러볼게요</button></div>`, { label: '결제 준비 중 안내' });
 }
 
+// Fur tones to start from; the bar below makes the chosen one darker or lighter.
+const FUR = ['#F6EFE3', '#EBD3A8', '#E0B270', '#D9963F', '#C0702E', '#9A4F24', '#7A4B2A', '#573722', '#3A2A22', '#232326', '#4B4F57', '#7D848D', '#A9B0B8', '#D3D6DA', '#C9A98F', '#B99BA0'];
+const coat = { base: '#D9963F', v: 0 };
+function mix(hex, v) {
+  const to = v < 0 ? 0 : 255, k = Math.abs(v) / 100;
+  return `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + to * k).toString(16).padStart(2, '0')).join('')}`;
+}
 function coatSheet() {
-  openSheet(`<h2>털 색 추가하기</h2>
-    <div style="display:flex;gap:12px;width:100%;align-items:center">
-      <label style="width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);position:relative" aria-label="색 고르기"><input type="color" value="#C08A5B" data-coat-color style="position:absolute;inset:-10px;width:84px;height:84px;border:0;padding:0;cursor:pointer"></label>
-      <input class="input" data-coat-name placeholder="색 이름 (예: 초코, 은빛)" maxlength="8" style="flex:1">
-    </div>
-    <p class="hint" style="margin:0">동그라미를 눌러 털 색과 가장 비슷한 색을 골라 주세요.</p>
+  coat.base = FUR[3]; coat.v = 0;
+  openSheet(`<h2>어떤 색에 가까운가요?</h2>
+    <div class="fur" role="group" aria-label="털 색">${FUR.map((c) => `<button data-act="fur" data-v="${c}" aria-pressed="${c === coat.base}" aria-label="${c}" style="--c:${c}">${icon(P.check, 18, ['#F6EFE3', '#EBD3A8', '#D3D6DA'].includes(c) ? '#1A2233' : '#fff', '2.4')}</button>`).join('')}</div>
+    <div class="shade"><span class="now" data-now></span><div class="bar" data-shade role="slider" tabindex="0" aria-label="밝기" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0"><span class="knob"></span></div></div>
+    <input class="input" data-coat-name aria-label="색 이름" placeholder="색 이름 (예: 초코, 은빛)" maxlength="8">
     <div class="btns"><button class="btn primary" data-act="coat-save">추가하기</button><button class="btn text" data-act="sheet-close">닫기</button></div>`, { label: '털 색 추가' });
+  drawShade();
+}
+function drawShade() {
+  const root = document.getElementById('sheet-root'), bar = root.querySelector('[data-shade]');
+  if (!bar) return;
+  bar.style.background = `linear-gradient(90deg,${mix(coat.base, -60)},${coat.base},${mix(coat.base, 60)})`;
+  bar.style.setProperty('--at', `${((coat.v + 60) / 120) * 100}%`);
+  bar.style.setProperty('--c', mix(coat.base, coat.v));
+  bar.setAttribute('aria-valuenow', coat.v);
+  root.querySelector('[data-now]').style.background = mix(coat.base, coat.v);
 }
 
 function medSheet() {
@@ -681,10 +668,12 @@ const A = {
   },
   pick: (el) => { const k = el.dataset.key; state.profile[k] = state.profile[k] === el.dataset.v ? '' : el.dataset.v; save(); rerender(); },
   coat: (el) => { state.profile.coat = +el.dataset.v; save(); rerender(); },
+  breed: (el) => { state.pet.breed = state.pet.breed === el.dataset.v ? '' : el.dataset.v; save(); rerender(); },
   'add-coat': () => coatSheet(),
+  fur: (el) => { coat.base = el.dataset.v; coat.v = 0; el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el))); drawShade(); },
   'coat-save': () => {
     const root = document.getElementById('sheet-root');
-    const name = root.querySelector('[data-coat-name]').value.trim(), color = root.querySelector('[data-coat-color]').value;
+    const name = root.querySelector('[data-coat-name]').value.trim(), color = mix(coat.base, coat.v);
     if (!name) { toast('색 이름을 넣어 주세요'); return; }
     state.profile.customCoats.push({ name, a: color, b: color });
     state.profile.coat = coatList().length - 1;
@@ -879,10 +868,11 @@ app.addEventListener('input', (e) => {
     setPath(el.dataset.bind, el.value);
     save();
     if (el.dataset.pvKey) {
-      const pv = app.querySelector(`[data-pv="${el.dataset.pvKey}"]`);
-      if (pv) pv.textContent = el.value.trim() || '-';
+      const page = app.querySelector('[data-page]');
+      if (page) page.innerHTML = pageSvg(dataPieces(), '100%', '100%');
       app.querySelectorAll(`[data-act="pick"][data-key="${el.dataset.pvKey}"]`).forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.v === el.value)));
     }
+    if (el.dataset.bind === 'pet.breed') app.querySelector('[data-breeds]').innerHTML = breedChips();
     if (el.dataset.bind === 'pet.name') {
       const btn = app.querySelector('[data-need="pet.name"]');
       if (btn) { if (el.value.trim()) btn.removeAttribute('aria-disabled'); else btn.setAttribute('aria-disabled', 'true'); }
@@ -938,7 +928,8 @@ if (params.get('code')) {
 }
 
 if (!location.hash) location.replace(`#/${issued() ? 'home' : 'welcome'}`);
-document.fonts?.ready.then(() => fitStages(app));
+// Text in the passport is measured to fit, so draw once more when the lettering has arrived.
+document.fonts?.ready.then(() => { if (parse().name !== 'share' && !app.contains(document.activeElement)) rerender(); });
 render();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
@@ -964,4 +955,18 @@ document.addEventListener('pointerdown', (e) => {
     if (ui.draft && (dx || dy)) { ui.draft.hatFit = { s: 1, r: 0, ...ui.draft.hatFit, x: at.x + dx, y: at.y + dy }; rerender(); }
   };
   for (const [t, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) document.addEventListener(t, f);
+});
+
+// Shade bar in the coat sheet: drag, tap or arrow keys.
+const shadeAt = (bar, x) => { const r = bar.getBoundingClientRect(); coat.v = Math.round(Math.min(1, Math.max(0, (x - r.left) / r.width)) * 120 - 60); drawShade(); };
+document.addEventListener('pointerdown', (e) => {
+  const bar = e.target.closest?.('[data-shade]');
+  if (!bar) return;
+  bar.setPointerCapture(e.pointerId); shadeAt(bar, e.clientX);
+  bar.onpointermove = (m) => shadeAt(bar, m.clientX);
+  bar.onpointerup = bar.onpointercancel = () => { bar.onpointermove = null; };
+});
+document.addEventListener('keydown', (e) => {
+  if (!e.target.matches?.('[data-shade]') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault(); coat.v = Math.max(-60, Math.min(60, coat.v + (e.key === 'ArrowLeft' ? -6 : 6))); drawShade();
 });
